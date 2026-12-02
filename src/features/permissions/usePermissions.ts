@@ -6,7 +6,7 @@ import { checkPermission, requestPermission, type PermissionStatus } from './ser
 
 export type PermissionRowState = PermissionInfo & {
   status: PermissionStatus;
-  /** Granted, or (until native checks exist) opened and returned from settings. */
+  /** Granted, or opened and returned from settings when the status can't be read (autostart, Expo Go). */
   done: boolean;
 };
 

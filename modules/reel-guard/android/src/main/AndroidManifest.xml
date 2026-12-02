@@ -1,0 +1,24 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools">
+
+  <!-- Lets LessScroll appear under Settings > Usage access, for per-app screen time in Insights. -->
+  <uses-permission
+    android:name="android.permission.PACKAGE_USAGE_STATS"
+    tools:ignore="ProtectedPermissions" />
+
+  <application>
+    <!-- Detects Reels/Shorts screens and counts reels. Bound only by the system. -->
+    <service
+      android:name="expo.modules.reelguard.ReelGuardAccessibilityService"
+      android:exported="false"
+      android:label="@string/reel_guard_service_label"
+      android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+      <intent-filter>
+        <action android:name="android.accessibilityservice.AccessibilityService" />
+      </intent-filter>
+      <meta-data
+        android:name="android.accessibilityservice"
+        android:resource="@xml/reel_guard_accessibility_config" />
+    </service>
+  </application>
+</manifest>

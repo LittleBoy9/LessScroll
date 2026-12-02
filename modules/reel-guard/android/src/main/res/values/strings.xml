@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="reel_guard_service_label">LessScroll</string>
+  <string name="reel_guard_service_description">LessScroll notices when a Reels or Shorts screen is open in Instagram, YouTube and other short-video apps, so it can count reels against your daily budget. It never reads your messages or passwords, never records your screen, sends nothing off your phone, and never taps or types for you.</string>
+</resources>

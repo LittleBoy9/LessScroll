@@ -4,6 +4,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { useDetectionSync } from '@/features/detection/useDetectionSync';
 import { useSettings } from '@/features/settings/store';
 import { colors } from '@/theme';
 import { fontAssets } from '@/theme/fonts';
@@ -26,6 +27,7 @@ const navigationTheme = {
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
   const onboardingComplete = useSettings((s) => s.onboardingComplete);
+  useDetectionSync();
   const ready = fontsLoaded || fontError !== null;
 
   useEffect(() => {
@@ -42,6 +44,7 @@ export default function RootLayout() {
         <Stack.Protected guard={onboardingComplete}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="ui-gallery" />
+          <Stack.Screen name="detection-lab" />
         </Stack.Protected>
         <Stack.Protected guard={!onboardingComplete}>
           <Stack.Screen name="onboarding" />

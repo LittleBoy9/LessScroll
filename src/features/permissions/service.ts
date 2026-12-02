@@ -1,3 +1,4 @@
+import { ReelGuard } from '@modules/reel-guard';
 import * as Application from 'expo-application';
 import * as IntentLauncher from 'expo-intent-launcher';
 import { PermissionsAndroid, Platform } from 'react-native';
@@ -5,10 +6,8 @@ import { PermissionsAndroid, Platform } from 'react-native';
 import type { PermissionId } from './catalog';
 
 /**
- * `unknown` means the app cannot read this setting yet. Accessibility, overlay,
- * usage access, battery and autostart need the native Android module that
- * arrives in `feature/reels-detection`; until then `checkPermission` returns
- * `unknown` for them.
+ * `unknown` means the app cannot read this setting: autostart always, and the
+ * others when running without the native module (Expo Go).
  */
 export type PermissionStatus = 'granted' | 'denied' | 'unknown';
 
@@ -47,8 +46,6 @@ export async function requestPermission(id: PermissionId): Promise<void> {
   switch (id) {
     case 'accessibility':
       return openSettings(ActivityAction.ACCESSIBILITY_SETTINGS);
-    case 'overlay':
-      return openSettings(ActivityAction.MANAGE_OVERLAY_PERMISSION, true);
     case 'usage':
       return openSettings(ActivityAction.USAGE_ACCESS_SETTINGS);
     case 'battery':
@@ -62,13 +59,24 @@ export async function requestPermission(id: PermissionId): Promise<void> {
   }
 }
 
+const asStatus = (granted: boolean): PermissionStatus => (granted ? 'granted' : 'denied');
+
 export async function checkPermission(id: PermissionId): Promise<PermissionStatus> {
   if (Platform.OS !== 'android') return 'unknown';
-  if (id === 'notifications') {
-    if (Number(Platform.Version) < 33) return 'granted';
-    const granted = await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
-    return granted ? 'granted' : 'denied';
+  switch (id) {
+    case 'notifications': {
+      if (Number(Platform.Version) < 33) return 'granted';
+      return asStatus(await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS));
+    }
+    // Without the native module (Expo Go) these can't be read, so they stay unknown.
+    case 'accessibility':
+      return ReelGuard ? asStatus(ReelGuard.isAccessibilityServiceEnabled()) : 'unknown';
+    case 'usage':
+      return ReelGuard ? asStatus(ReelGuard.hasUsageAccess()) : 'unknown';
+    case 'battery':
+      return ReelGuard ? asStatus(ReelGuard.isIgnoringBatteryOptimizations()) : 'unknown';
+    case 'autostart':
+      // Android has no API for this; it can only be confirmed by the person.
+      return 'unknown';
   }
-  // TODO(feature/reels-detection): read these from the native module.
-  return 'unknown';
 }

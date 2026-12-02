@@ -3,9 +3,10 @@ import * as Device from 'expo-device';
 import type { IconName } from '@/components/ui';
 import type { ColorToken } from '@/theme';
 
+// No "Display over other apps": the counter uses an accessibility overlay window,
+// which Android allows without that permission. One less thing to ask for.
 export type PermissionId =
   | 'accessibility'
-  | 'overlay'
   | 'usage'
   | 'notifications'
   | 'battery'
@@ -47,15 +48,6 @@ export function getPermissionCatalog(): PermissionInfo[] {
       icon: 'accessibility',
       tint: 'ember',
       tintSoft: 'emberSoft',
-    },
-    {
-      id: 'overlay',
-      name: 'Display over other apps',
-      why: 'Shows the reel counter and pause card on top of Instagram',
-      required: true,
-      icon: 'layers',
-      tint: 'lilac',
-      tintSoft: 'lilacSoft',
     },
     {
       id: 'usage',

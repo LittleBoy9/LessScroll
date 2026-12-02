@@ -9,7 +9,22 @@ npm install
 npx expo start        # press "a" to open on an Android device or emulator
 ```
 
-The current screens run in Expo Go. Reels detection will need a native Android module, so once that lands the app needs a development build (`npx expo run:android` or `eas build --profile development`).
+Screens run in Expo Go, but reel counting needs the native module in `modules/reel-guard`, which only runs in a development build.
+
+## Development build (EAS)
+
+```bash
+npx eas-cli@latest login                                   # once
+npx eas-cli@latest build -p android --profile development  # builds in the cloud, gives an APK link
+```
+
+Install the APK on your phone, then run `npx expo start` and open the project from the LessScroll app (not Expo Go). Rebuild only when native code or `app.json` changes; JavaScript changes reload live.
+
+## Reel detection
+
+- `modules/reel-guard/`: a local Expo module (Kotlin). An Accessibility service recognises short-video screens by Android view IDs, counts one reel per swipe, tracks time, and shows a small "Reel 12 of 15" counter on top of the app. Counts are kept on the device per day.
+- `src/features/detection/rules.ts`: which view IDs mean "short-video screen" for each app. Apps change these, so confirm them on a real phone: Today, then Detection lab (development builds only), turn on "Capture view IDs", open Reels or Shorts, come back, and read or share the IDs.
+- The counter uses an accessibility overlay window, so the app does not ask for "Display over other apps".
 
 ## Checks
 
@@ -32,7 +47,7 @@ npx expo-doctor
 
 New installs go through `src/app/onboarding/` (Welcome, Goals, Budget, Permissions). Settings are saved on the device with `expo-sqlite`'s key-value store through a small Zustand store (`src/features/settings/store.ts`). In development, Today has a "Restart onboarding" button.
 
-Android can't yet tell the app whether Accessibility, Display over other apps, Usage access, battery or autostart are actually switched on. That check needs the native module in `feature/reels-detection`. Until then, those permissions count as done once the person has opened their settings screen. Notifications are checked for real.
+In the development build, Accessibility, Usage access, battery and notifications are checked for real. Autostart has no Android API, so it counts as done once the person has opened its settings screen. In Expo Go, where the native module is missing, the same "opened counts as done" fallback applies to all of them.
 
 ## Branches
 
