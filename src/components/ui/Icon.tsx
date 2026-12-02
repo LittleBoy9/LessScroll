@@ -1,0 +1,73 @@
+import { View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+
+import { colors, type ColorToken } from '@/theme';
+
+/** Stroke icons drawn on a 24×24 grid, matching the design canvas. */
+const paths = {
+  today: ['M12 3.5a8.5 8.5 0 1 1 0 17a8.5 8.5 0 1 1 0-17', 'M12 3.5v8.5h8.5'],
+  instead: [
+    'M12 21v-9',
+    'M12 12c0-4.5 3-7.5 8-7.5 0 5-3 7.5-8 7.5z',
+    'M12 15c0-3.5-2.2-5.5-7-5.5 0 3.5 2.2 5.5 7 5.5z',
+  ],
+  insights: ['M5 20V11M12 20V5M19 20v-6'],
+  rules: [
+    'M4 7h9M17 7h3M4 17h3M11 17h9',
+    'M13 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0',
+    'M7 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0',
+  ],
+  shield: ['M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'],
+  shieldCheck: ['M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z', 'M8.5 12l2.5 2.5 4.5-5'],
+  check: ['M5 12l5 5 9-10'],
+  close: ['M6 6l12 12M18 6L6 18'],
+  chevronLeft: ['M15 6l-6 6 6 6'],
+  chevronRight: ['M9 6l6 6-6 6'],
+  arrowRight: ['M5 12h14M13 6l6 6-6 6'],
+  clock: ['M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18', 'M12 7v5l3 2'],
+  message: ['M4 5h16v11H8l-4 4z'],
+  lock: [
+    'M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z',
+    'M8 11V7a4 4 0 0 1 8 0v4',
+  ],
+  book: [
+    'M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5C4.7 20 4 19.3 4 18.5z',
+    'M20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5z',
+  ],
+  moon: ['M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z'],
+  bell: ['M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9', 'M10.3 21a1.9 1.9 0 0 0 3.4 0'],
+  plus: ['M5 12h14M12 5v14'],
+  minus: ['M5 12h14'],
+  refresh: ['M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6'],
+} as const;
+
+export type IconName = keyof typeof paths;
+export const iconNames = Object.keys(paths) as IconName[];
+
+export type IconProps = {
+  name: IconName;
+  size?: number;
+  color?: ColorToken;
+  strokeWidth?: number;
+};
+
+/** Decorative by default: pair it with a text label or an `accessibilityLabel` on the parent. */
+export function Icon({ name, size = 22, color = 'text', strokeWidth = 2 }: IconProps) {
+  return (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Svg
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke={colors[color]}
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round">
+        {paths[name].map((d) => (
+          <Path key={d} d={d} />
+        ))}
+      </Svg>
+    </View>
+  );
+}

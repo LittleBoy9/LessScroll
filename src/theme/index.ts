@@ -55,3 +55,48 @@ export const radii = {
 
 /** Minimum touch target, per the style guide. */
 export const minTouch = 44;
+
+/**
+ * Font family names. Each weight is its own family because Android does not
+ * pick a weight from `fontWeight` for custom fonts. Loaded in `src/theme/fonts.ts`.
+ */
+export const fonts = {
+  display: 'BricolageGrotesque_800ExtraBold',
+  displayBold: 'BricolageGrotesque_700Bold',
+  body: 'PlusJakartaSans_400Regular',
+  bodyMedium: 'PlusJakartaSans_500Medium',
+  bodySemibold: 'PlusJakartaSans_600SemiBold',
+  bodyBold: 'PlusJakartaSans_700Bold',
+  reading: 'Literata_400Regular',
+  readingMedium: 'Literata_500Medium',
+  readingItalic: 'Literata_400Regular_Italic',
+} as const;
+
+export const typography = {
+  /** Big moments: "That's 15. Nice stop." */
+  display: { fontFamily: fonts.display, fontSize: 44, lineHeight: 46, letterSpacing: -1.3 },
+  /** Screen titles. */
+  title: { fontFamily: fonts.display, fontSize: 28, lineHeight: 32, letterSpacing: -0.5 },
+  /** Section and sheet headings. */
+  heading: { fontFamily: fonts.displayBold, fontSize: 22, lineHeight: 27, letterSpacing: -0.2 },
+  /** Numbers inside stat cards. */
+  stat: { fontFamily: fonts.display, fontSize: 24, lineHeight: 28 },
+  body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24 },
+  bodyStrong: { fontFamily: fonts.bodySemibold, fontSize: 16, lineHeight: 24 },
+  label: { fontFamily: fonts.bodySemibold, fontSize: 14, lineHeight: 20 },
+  caption: { fontFamily: fonts.body, fontSize: 12, lineHeight: 17 },
+  overline: {
+    fontFamily: fonts.bodyBold,
+    fontSize: 12,
+    lineHeight: 16,
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+  },
+  button: { fontFamily: fonts.bodyBold, fontSize: 16, lineHeight: 20 },
+  /** Book text on paper surfaces. */
+  reading: { fontFamily: fonts.reading, fontSize: 19, lineHeight: 32 },
+  readingTitle: { fontFamily: fonts.readingMedium, fontSize: 18, lineHeight: 24 },
+} as const;
+
+export type ColorToken = keyof typeof colors;
+export type TypographyVariant = keyof typeof typography;

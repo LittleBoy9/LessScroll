@@ -22,7 +22,8 @@ npx expo-doctor
 ## Project layout
 
 - `src/app/`: screens and navigation (Expo Router). Every file here is a route.
-- `src/theme/`: colours, spacing and radii from the design style guide.
+- `src/theme/`: colours, fonts, type styles, spacing and radii from the design style guide.
+- `src/components/ui/`: shared building blocks (`Text`, `Button`, `Card`, `Chip`, `Switch`, `ProgressRing`, `Icon`, `Screen`). Use these instead of raw React Native components so screens match the design. In development, Today has an "Open UI gallery" button that shows them all.
 - `assets/`: app icon and splash images (still the Expo defaults).
 
 ## Branches
