@@ -5,5 +5,6 @@ export { Icon, iconNames, type IconName, type IconProps } from './Icon';
 export { IconButton, type IconButtonProps } from './IconButton';
 export { ProgressBar, ProgressRing, type ProgressBarProps, type ProgressRingProps } from './Progress';
 export { Screen, type ScreenProps } from './Screen';
+export { SegmentedControl, type SegmentedControlProps } from './SegmentedControl';
 export { Switch, type SwitchProps } from './Switch';
 export { Text, type TextProps } from './Text';

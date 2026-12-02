@@ -4,6 +4,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { useSettings } from '@/features/settings/store';
 import { colors } from '@/theme';
 import { fontAssets } from '@/theme/fonts';
 
@@ -24,6 +25,7 @@ const navigationTheme = {
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
+  const onboardingComplete = useSettings((s) => s.onboardingComplete);
   const ready = fontsLoaded || fontError !== null;
 
   useEffect(() => {
@@ -37,8 +39,13 @@ export default function RootLayout() {
     <ThemeProvider value={navigationTheme}>
       <StatusBar style="light" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.night } }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="ui-gallery" />
+        <Stack.Protected guard={onboardingComplete}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="ui-gallery" />
+        </Stack.Protected>
+        <Stack.Protected guard={!onboardingComplete}>
+          <Stack.Screen name="onboarding" />
+        </Stack.Protected>
       </Stack>
     </ThemeProvider>
   );

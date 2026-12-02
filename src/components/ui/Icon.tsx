@@ -39,6 +39,21 @@ const paths = {
   plus: ['M5 12h14M12 5v14'],
   minus: ['M5 12h14'],
   refresh: ['M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6'],
+  study: ['M3 9l9-5 9 5-9 5z', 'M7 11.5V16c0 1.5 2.5 3 5 3s5-1.5 5-3v-4.5'],
+  fitness: ['M3 12h2M19 12h2M6 8v8M18 8v8M9 10v4M15 10v4M9 12h6'],
+  people: [
+    'M9 5a3 3 0 1 1 0 6a3 3 0 1 1 0-6',
+    'M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6',
+    'M16 5a3 3 0 0 1 0 6',
+    'M21 20c0-3-2-5.5-5-6',
+  ],
+  pencil: ['M4 20l4-1 11-11-3-3L5 16z', 'M14 7l3 3'],
+  externalLink: ['M14 4h6v6M20 4l-9 9', 'M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5'],
+  accessibility: ['M12 3.5a1.5 1.5 0 1 1 0 3a1.5 1.5 0 1 1 0-3', 'M5 8.5l7 1.5 7-1.5M12 10v4M9 20l3-6 3 6'],
+  layers: ['M4 9h11v11H4z', 'M9 4h11v11h-5'],
+  battery: ['M3 7h15a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H3z', 'M22 11v2M7 10v4M11 10v4'],
+  power: ['M12 3v8', 'M6.3 6.3a8 8 0 1 0 11.4 0'],
+  eye: ['M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z', 'M12 9a3 3 0 1 1 0 6a3 3 0 1 1 0-6'],
 } as const;
 
 export type IconName = keyof typeof paths;

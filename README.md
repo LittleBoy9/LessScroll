@@ -24,7 +24,15 @@ npx expo-doctor
 - `src/app/`: screens and navigation (Expo Router). Every file here is a route.
 - `src/theme/`: colours, fonts, type styles, spacing and radii from the design style guide.
 - `src/components/ui/`: shared building blocks (`Text`, `Button`, `Card`, `Chip`, `Switch`, `ProgressRing`, `Icon`, `Screen`). Use these instead of raw React Native components so screens match the design. In development, Today has an "Open UI gallery" button that shows them all.
+- `src/features/`: feature logic, grouped by area (`settings`, `permissions`, `onboarding`, `apps`).
+- `src/lib/`: small platform helpers such as on-device storage.
 - `assets/`: app icon and splash images (still the Expo defaults).
+
+## Onboarding and settings
+
+New installs go through `src/app/onboarding/` (Welcome, Goals, Budget, Permissions). Settings are saved on the device with `expo-sqlite`'s key-value store through a small Zustand store (`src/features/settings/store.ts`). In development, Today has a "Restart onboarding" button.
+
+Android can't yet tell the app whether Accessibility, Display over other apps, Usage access, battery or autostart are actually switched on. That check needs the native module in `feature/reels-detection`. Until then, those permissions count as done once the person has opened their settings screen. Notifications are checked for real.
 
 ## Branches
 
