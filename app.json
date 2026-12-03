@@ -2,6 +2,7 @@
   "expo": {
     "name": "LessScroll",
     "slug": "lessscroll",
+    "owner": "sounak001",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
