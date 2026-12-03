@@ -40,7 +40,7 @@ export function AccessibilityDisclosure({ visible, onAgree, onDismiss }: Accessi
           accessibilityViewIsModal
           style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.xs }]}>
           <View style={styles.handle} />
-          <Text variant="overline" color="ember">
+          <Text variant="overline" color="textMuted">
             Before you turn it on
           </Text>
           <Text variant="heading" accessibilityRole="header">

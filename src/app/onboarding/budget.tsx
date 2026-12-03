@@ -55,7 +55,7 @@ export default function BudgetScreen() {
             accessible
             accessibilityLiveRegion="polite"
             accessibilityLabel={`${value} ${unitLabel}`}>
-            <Text variant="display" color="ember" style={styles.number}>
+            <Text variant="display" style={styles.number}>
               {value}
             </Text>
             <Text variant="label" color="textSecondary">
@@ -81,7 +81,6 @@ export default function BudgetScreen() {
             name={app.name}
             note={app.note}
             initials={app.initials}
-            tint={app.tint}
             value={trackedApps[app.id]}
             onToggle={() => toggleApp(app.id)}
             showDivider={i < trackedAppCatalog.length - 1}

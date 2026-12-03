@@ -78,8 +78,8 @@ export default function ReflectScreen() {
               accessibilityLabel={moodLabels[m]}
               onPress={() => setMood(m)}
               style={[styles.mood, on ? styles.moodOn : styles.moodOff]}>
-              <MoodFace mood={m} color={on ? colors.onEmber : colors.textSecondary} />
-              <Text variant="caption" color={on ? 'onEmber' : 'textSecondary'} style={styles.moodLabel}>
+              <MoodFace mood={m} color={on ? colors.night : colors.textSecondary} />
+              <Text variant="caption" color={on ? 'night' : 'textSecondary'} style={styles.moodLabel}>
                 {moodLabels[m]}
               </Text>
             </Pressable>
@@ -142,8 +142,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   moodOn: {
-    backgroundColor: colors.ember,
-    borderColor: colors.ember,
+    backgroundColor: colors.text,
+    borderColor: colors.text,
   },
   moodOff: {
     backgroundColor: colors.dusk,

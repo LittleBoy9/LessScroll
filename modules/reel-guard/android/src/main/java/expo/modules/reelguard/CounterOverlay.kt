@@ -84,7 +84,7 @@ class CounterOverlay(private val service: AccessibilityService) {
     val dot = View(service).apply {
       this.background = GradientDrawable().apply {
         shape = GradientDrawable.OVAL
-        setColor(EMBER)
+        setColor(MUTED)
       }
       layoutParams = LinearLayout.LayoutParams(dp(10), dp(10)).apply { marginEnd = dp(8) }
     }
@@ -103,7 +103,7 @@ class CounterOverlay(private val service: AccessibilityService) {
     val bar = View(service).apply {
       this.background = GradientDrawable().apply {
         cornerRadius = dp(3).toFloat()
-        setColor(EMBER)
+        setColor(TEXT)
       }
     }
     fill = bar
@@ -137,6 +137,8 @@ class CounterOverlay(private val service: AccessibilityService) {
     val STROKE = Color.parseColor("#33FFFFFF")
     val TEXT = Color.parseColor("#F3EFF7")
     val TRACK = Color.parseColor("#352F42")
+    val MUTED = Color.parseColor("#9D94AD")
+    // Only used on the border, as the warning that the limit is near or reached.
     val EMBER = Color.parseColor("#FF8A3D")
   }
 }

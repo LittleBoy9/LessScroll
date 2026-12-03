@@ -120,14 +120,14 @@ export default function InsightsScreen() {
           accessibilityRole="button"
           onPress={() => router.push('/rules')}
           style={({ pressed }) => [styles.tip, pressed && styles.pressed]}>
-          <Icon name="moon" color="lilac" />
+          <Icon name="moon" color="textSecondary" />
           <View style={styles.flex}>
             <Text variant="label">Most reels happen {hourLabel(peakHour)}</Text>
-            <Text variant="caption" color="lilac">
+            <Text variant="caption" color="textMuted">
               {lateNight && !settings.quietHours.bedtime ? 'Turn on bedtime quiet hours?' : 'See your rules'}
             </Text>
           </View>
-          <Icon name="chevronRight" color="lilac" />
+          <Icon name="chevronRight" color="textMuted" />
         </Pressable>
       ) : null}
 
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     padding: spacing.md,
     borderRadius: radii.md,
-    backgroundColor: colors.lilacSoft,
+    backgroundColor: colors.dusk,
   },
   checkIn: {
     flexDirection: 'row',

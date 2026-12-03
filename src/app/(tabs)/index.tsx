@@ -156,8 +156,8 @@ function BookCard() {
   return (
     <View style={styles.book}>
       <View style={styles.cover}>
-        <Text variant="caption" color="paper" style={styles.coverText} numberOfLines={3}>
-          {book.title}
+        <Text color="paper" style={styles.coverText} accessibilityElementsHidden>
+          {book.title.trim().charAt(0).toUpperCase()}
         </Text>
       </View>
       <View style={[styles.flex, styles.bookBody]}>
@@ -282,9 +282,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.paperDeep,
   },
   coverText: {
-    fontFamily: fonts.reading,
-    fontSize: 10,
-    lineHeight: 12,
+    fontFamily: fonts.readingMedium,
+    fontSize: 30,
+    lineHeight: 34,
   },
   start: {
     alignSelf: 'flex-start',

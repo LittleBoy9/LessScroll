@@ -38,7 +38,6 @@ export default function GoalsScreen() {
                 title={g.title}
                 subtitle={g.subtitle}
                 icon={g.icon}
-                tint={g.tint}
                 selected={goals.includes(g.id)}
                 onPress={() => toggleGoal(g.id)}
               />

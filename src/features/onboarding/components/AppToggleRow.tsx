@@ -7,17 +7,16 @@ type AppToggleRowProps = {
   name: string;
   note: string;
   initials: string;
-  tint: string;
   value: boolean;
   onToggle: () => void;
   showDivider: boolean;
 };
 
-export function AppToggleRow({ name, note, initials, tint, value, onToggle, showDivider }: AppToggleRowProps) {
+export function AppToggleRow({ name, note, initials, value, onToggle, showDivider }: AppToggleRowProps) {
   return (
     <View style={[styles.row, showDivider && styles.divider]}>
-      <View style={[styles.tile, { backgroundColor: tint }, !value && styles.tileOff]}>
-        <Text variant="label" style={styles.initials}>
+      <View style={styles.tile}>
+        <Text variant="label" color={value ? 'text' : 'textMuted'} style={styles.initials}>
           {initials}
         </Text>
       </View>
@@ -50,14 +49,11 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 10,
+    backgroundColor: colors.duskRaised,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tileOff: {
-    opacity: 0.45,
-  },
   initials: {
-    color: '#FFFFFF',
     fontSize: 12,
   },
   text: {

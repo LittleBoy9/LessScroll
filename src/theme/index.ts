@@ -1,7 +1,12 @@
 /**
  * LessScroll design tokens.
  * Source of truth: the "Style guide" board in the LessScroll design canvas.
- * The app is dark-first; Paper/Ink are used only for reading surfaces.
+ *
+ * Calm palette rules:
+ * - Greys and white for everything informational (rings, bars, charts, selection).
+ * - Ember only for the one action to take, and for warnings that need action.
+ * - Mint only for "going well" (progress, protection on, fewer reels).
+ * - Paper and ink only for reading.
  */
 
 export const colors = {
@@ -25,18 +30,7 @@ export const colors = {
   mint: '#5FD4A0', // progress / "going well"
   mintText: '#7FE3B4',
   mintSoft: '#173126',
-  lilac: '#B5A8FF', // insights
-  lilacSoft: '#2A2440',
   danger: '#FF9C8F',
-
-  // Category tints (goal tiles, permission and swap icons)
-  peach: '#FFB37F',
-  butter: '#FFD27A',
-  butterSoft: '#3A3018',
-  rose: '#FF9FB2',
-  roseSoft: '#3A1F27',
-  sky: '#8FD3FF',
-  skySoft: '#16303D',
 
   // Reading surfaces
   paper: '#F4ECDF',

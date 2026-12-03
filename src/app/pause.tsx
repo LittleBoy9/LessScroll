@@ -9,7 +9,7 @@ import { UNLOCK_AMOUNT, unlockWaitSeconds } from '@/features/pause/policy';
 import { useReading } from '@/features/reading/store';
 import { goalCatalog } from '@/features/settings/goals';
 import { effectiveUnlocks, useSettings } from '@/features/settings/store';
-import { colors, radii, spacing, type ColorToken } from '@/theme';
+import { colors, radii, spacing } from '@/theme';
 
 /**
  * Opened by the native counter (deep link `pause?package=…`) when today's
@@ -50,7 +50,7 @@ export default function PauseScreen() {
       <Text variant="display" style={styles.headline} accessibilityRole="header">
         {quiet ? 'Quiet hours.' : `That's ${used}${countsMinutes ? ' min' : ''}.`}
         {'\n'}
-        <Text variant="display" color="ember" style={styles.headline}>
+        <Text variant="display" color="mintText" style={styles.headline}>
           {quiet ? 'Rest well.' : 'Nice stop.'}
         </Text>
       </Text>
@@ -63,7 +63,7 @@ export default function PauseScreen() {
           </Text>
         </Card>
         <Card style={styles.stat}>
-          <Text variant="stat" color="mintText">
+          <Text variant="stat">
             {minutes} min
           </Text>
           <Text variant="caption" color="textSecondary">
@@ -94,8 +94,8 @@ export default function PauseScreen() {
       </Pressable>
 
       <View style={styles.swaps}>
-        <SwapTile swapId="stretch" icon="fitness" tint="butter" title="2-min stretch" subtitle="Neck and shoulders" />
-        <SwapTile swapId="text" icon="message" tint="rose" title="Text someone" subtitle="Who'd like to hear from you?" />
+        <SwapTile swapId="stretch" icon="fitness" title="2-min stretch" subtitle="Neck and shoulders" />
+        <SwapTile swapId="text" icon="message" title="Text someone" subtitle="Who'd like to hear from you?" />
       </View>
 
       <View style={styles.actions}>
@@ -134,13 +134,11 @@ export default function PauseScreen() {
 function SwapTile({
   swapId,
   icon,
-  tint,
   title,
   subtitle,
 }: {
   swapId: string;
   icon: IconName;
-  tint: ColorToken;
   title: string;
   subtitle: string;
 }) {
@@ -150,7 +148,7 @@ function SwapTile({
       accessibilityLabel={`${title}. ${subtitle}`}
       onPress={() => router.push({ pathname: '/swap/[id]', params: { id: swapId } })}
       style={({ pressed }) => [styles.swap, pressed && styles.pressed]}>
-      <Icon name={icon} color={tint} />
+      <Icon name={icon} color="textSecondary" />
       <View>
         <Text variant="label">{title}</Text>
         <Text variant="caption" color="textMuted">
@@ -172,7 +170,7 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: colors.ember,
+    backgroundColor: colors.textMuted,
   },
   headline: {
     marginTop: spacing.sm,

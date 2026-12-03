@@ -110,7 +110,7 @@ export default function UnlockScreen() {
 
       {earlierReason ? (
         <Card style={styles.insight}>
-          <Icon name="moon" size={18} color="lilac" />
+          <Icon name="moon" size={18} color="textSecondary" />
           <Text variant="caption" color="textSecondary" style={styles.flex}>
             {`Earlier today you unlocked for "${earlierReason.toLowerCase()}".`}
           </Text>
@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.line,
   },
   dotOn: {
-    backgroundColor: colors.ember,
+    backgroundColor: colors.text,
   },
   center: {
     alignItems: 'center',

@@ -65,8 +65,7 @@ export function WeekChart({ days, budget, unit, height = 140 }: WeekChartProps) 
                 <View
                   style={[
                     styles.bar,
-                    { height: barHeight, opacity: isSelected ? 1 : 0.55 },
-                    d.value > budget && styles.barOver,
+                    { height: barHeight, opacity: isSelected ? 1 : 0.4 },
                   ]}
                 />
               </Pressable>
@@ -137,10 +136,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 6,
     borderBottomLeftRadius: 2,
     borderBottomRightRadius: 2,
-    backgroundColor: colors.ember,
-  },
-  barOver: {
-    backgroundColor: colors.peach,
+    backgroundColor: colors.text,
   },
   labels: {
     flexDirection: 'row',

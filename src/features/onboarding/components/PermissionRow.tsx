@@ -13,15 +13,15 @@ export function PermissionRow({ permission: p, onAllow }: PermissionRowProps) {
   const tag = p.required ? 'Required' : p.tag;
   return (
     <View style={[styles.card, p.done && styles.cardDone]}>
-      <View style={[styles.tile, { backgroundColor: colors[p.tintSoft] }]}>
-        <Icon name={p.icon} size={20} color={p.tint} strokeWidth={1.9} />
+      <View style={styles.tile}>
+        <Icon name={p.icon} size={20} color="textSecondary" strokeWidth={1.9} />
       </View>
       <View style={styles.text}>
         <View style={styles.titleRow}>
           <Text variant="label">{p.name}</Text>
           {tag ? (
-            <View style={[styles.tag, p.required ? styles.tagRequired : styles.tagOptional]}>
-              <Text variant="caption" color={p.required ? 'peach' : 'textSecondary'} style={styles.tagText}>
+            <View style={[styles.tag, p.required && styles.tagRequired]}>
+              <Text variant="caption" color={p.required ? 'text' : 'textMuted'} style={styles.tagText}>
                 {tag}
               </Text>
             </View>
@@ -60,6 +60,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: radii.sm,
+    backgroundColor: colors.duskRaised,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -78,12 +79,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
     paddingVertical: 1,
     borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.line,
   },
   tagRequired: {
-    backgroundColor: colors.emberSoft,
-  },
-  tagOptional: {
-    backgroundColor: colors.duskRaised,
+    borderColor: colors.lineStrong,
   },
   tagText: {
     fontSize: 10,

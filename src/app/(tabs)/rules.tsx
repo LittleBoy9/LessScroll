@@ -56,7 +56,7 @@ export default function RulesScreen() {
             onPress={() => s.requestBudget(budget - BUDGET_STEP)}
           />
           <View style={styles.value} accessible accessibilityLabel={`${budget} ${unitWord} a day`}>
-            <Text variant="display" color="ember">
+            <Text variant="display">
               {budget}
             </Text>
             <Text variant="caption" color="textSecondary">
@@ -72,7 +72,7 @@ export default function RulesScreen() {
         </View>
         {s.pendingBudget ? (
           <View style={styles.pending}>
-            <Icon name="clock" size={16} color="ember" />
+            <Icon name="clock" size={16} color="textSecondary" />
             <Text variant="caption" color="textSecondary" style={styles.flex}>
               Rises to {s.pendingBudget.value} on {when(s.pendingBudget.effectiveAt)}
             </Text>
@@ -96,7 +96,6 @@ export default function RulesScreen() {
             name={app.name}
             note={app.note}
             initials={app.initials}
-            tint={app.tint}
             value={s.trackedApps[app.id]}
             onToggle={() => s.toggleApp(app.id)}
             showDivider={i < trackedAppCatalog.length - 1}
@@ -152,7 +151,7 @@ export default function RulesScreen() {
           </Text>
         </View>
         {strict ? (
-          <Icon name="lock" color="ember" />
+          <Icon name="lock" color="text" />
         ) : confirmStrict ? (
           <View style={styles.confirm}>
             <Button
@@ -278,8 +277,8 @@ const styles = StyleSheet.create({
   },
   strictOn: {
     borderStyle: 'solid',
-    borderColor: colors.ember,
-    backgroundColor: colors.emberSoft,
+    borderColor: colors.text,
+    backgroundColor: colors.duskRaised,
   },
   confirm: {
     alignItems: 'flex-end',

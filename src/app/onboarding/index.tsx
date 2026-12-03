@@ -27,8 +27,8 @@ export default function WelcomeScreen() {
             </Text>
           </View>
           <View style={styles.pill}>
-            <Icon name="minus" size={14} color="onEmber" strokeWidth={2.6} />
-            <Text variant="label" color="onEmber" style={styles.pillText}>
+            <Icon name="check" size={14} color="mintText" strokeWidth={2.6} />
+            <Text variant="label" style={styles.pillText}>
               15 of 15 reels · done
             </Text>
           </View>
@@ -36,7 +36,7 @@ export default function WelcomeScreen() {
 
         <Text variant="title" style={styles.headline} accessibilityRole="header">
           Keep the chats.{'\n'}
-          <Text variant="title" color="ember" style={styles.headline}>
+          <Text variant="title" color="textSecondary" style={styles.headline}>
             Lose the endless reels.
           </Text>
         </Text>
@@ -135,7 +135,9 @@ const styles = StyleSheet.create({
     height: 36,
     paddingHorizontal: 14,
     borderRadius: radii.pill,
-    backgroundColor: colors.ember,
+    backgroundColor: colors.night,
+    borderWidth: 1,
+    borderColor: colors.lineStrong,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,

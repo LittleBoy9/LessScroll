@@ -1,7 +1,6 @@
 import * as Device from 'expo-device';
 
 import type { IconName } from '@/components/ui';
-import type { ColorToken } from '@/theme';
 
 // No "Display over other apps": the counter uses an accessibility overlay window,
 // which Android allows without that permission. One less thing to ask for.
@@ -18,8 +17,6 @@ export type PermissionInfo = {
   why: string;
   required: boolean;
   icon: IconName;
-  tint: ColorToken;
-  tintSoft: ColorToken;
   /** Shown as the row's tag when it is not required. */
   tag?: string;
 };
@@ -46,8 +43,6 @@ export function getPermissionCatalog(): PermissionInfo[] {
       why: 'Spots the Reels and Shorts screens and counts swipes',
       required: true,
       icon: 'accessibility',
-      tint: 'ember',
-      tintSoft: 'emberSoft',
     },
     {
       id: 'usage',
@@ -55,8 +50,6 @@ export function getPermissionCatalog(): PermissionInfo[] {
       why: 'Measures time in each app for your Insights',
       required: true,
       icon: 'insights',
-      tint: 'mintText',
-      tintSoft: 'mintSoft',
     },
     {
       id: 'notifications',
@@ -64,8 +57,6 @@ export function getPermissionCatalog(): PermissionInfo[] {
       why: 'Heads-ups, evening check-in, and a warning if protection stops',
       required: false,
       icon: 'bell',
-      tint: 'butter',
-      tintSoft: 'butterSoft',
       tag: 'Recommended',
     },
     {
@@ -74,8 +65,6 @@ export function getPermissionCatalog(): PermissionInfo[] {
       why: 'Stops battery saver from switching LessScroll off',
       required: false,
       icon: 'battery',
-      tint: 'sky',
-      tintSoft: 'skySoft',
       tag: 'Recommended',
     },
   ];
@@ -87,8 +76,6 @@ export function getPermissionCatalog(): PermissionInfo[] {
       why: 'Restarts protection after your phone reboots',
       required: false,
       icon: 'power',
-      tint: 'rose',
-      tintSoft: 'roseSoft',
       tag: brandLabel(),
     });
   }

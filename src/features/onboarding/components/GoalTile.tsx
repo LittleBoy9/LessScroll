@@ -1,18 +1,17 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon, Text, type IconName } from '@/components/ui';
-import { colors, radii, spacing, type ColorToken } from '@/theme';
+import { colors, radii, spacing } from '@/theme';
 
 type GoalTileProps = {
   title: string;
   subtitle: string;
   icon: IconName;
-  tint: ColorToken;
   selected: boolean;
   onPress: () => void;
 };
 
-export function GoalTile({ title, subtitle, icon, tint, selected, onPress }: GoalTileProps) {
+export function GoalTile({ title, subtitle, icon, selected, onPress }: GoalTileProps) {
   return (
     <Pressable
       accessibilityRole="checkbox"
@@ -25,9 +24,9 @@ export function GoalTile({ title, subtitle, icon, tint, selected, onPress }: Goa
         pressed && styles.pressed,
       ]}>
       <View style={styles.top}>
-        <Icon name={icon} size={28} color={tint} strokeWidth={1.8} />
+        <Icon name={icon} size={28} color={selected ? 'text' : 'textSecondary'} strokeWidth={1.8} />
         <View style={[styles.dot, selected ? styles.dotOn : styles.dotOff]}>
-          {selected ? <Icon name="check" size={14} color="onEmber" strokeWidth={3} /> : null}
+          {selected ? <Icon name="check" size={14} color="night" strokeWidth={3} /> : null}
         </View>
       </View>
       <Text variant="bodyStrong">{title}</Text>
@@ -52,8 +51,8 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
   },
   selected: {
-    backgroundColor: colors.emberSoft,
-    borderColor: colors.ember,
+    backgroundColor: colors.duskRaised,
+    borderColor: colors.text,
   },
   pressed: {
     opacity: 0.85,
@@ -72,7 +71,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dotOn: {
-    backgroundColor: colors.ember,
+    backgroundColor: colors.text,
   },
   dotOff: {
     borderWidth: 1.5,

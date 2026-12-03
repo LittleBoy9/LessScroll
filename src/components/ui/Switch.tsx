@@ -31,11 +31,11 @@ export function Switch({ value, onValueChange, accessibilityLabel, disabled = fa
   }, [value, progress]);
 
   const trackStyle = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(progress.get(), [0, 1], [colors.lineStrong, colors.ember]),
+    backgroundColor: interpolateColor(progress.get(), [0, 1], [colors.lineStrong, colors.text]),
   }));
   const knobStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: progress.get() * TRAVEL }],
-    backgroundColor: interpolateColor(progress.get(), [0, 1], [colors.textMuted, colors.onEmber]),
+    backgroundColor: interpolateColor(progress.get(), [0, 1], [colors.textMuted, colors.night]),
   }));
 
   return (

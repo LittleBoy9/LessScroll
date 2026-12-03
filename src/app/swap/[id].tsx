@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button, Card, Icon, IconButton, ProgressRing, Screen, Text } from '@/components/ui';
-import { categoryTint, swapById } from '@/features/swaps/catalog';
+import { swapById } from '@/features/swaps/catalog';
 import { useSwaps } from '@/features/swaps/store';
 import { colors, spacing } from '@/theme';
 
@@ -35,7 +35,6 @@ export default function SwapScreen() {
     );
   }
 
-  const t = categoryTint[swap.category];
   const finished = left === 0;
 
   const done = () => {
@@ -53,8 +52,8 @@ export default function SwapScreen() {
       </View>
 
       <View style={styles.titleRow}>
-        <View style={[styles.tile, { backgroundColor: colors[t.soft] }]}>
-          <Icon name={swap.icon} size={24} color={t.tint} />
+        <View style={styles.tile}>
+          <Icon name={swap.icon} size={24} color="textSecondary" />
         </View>
         <Text variant="title" style={styles.flex}>
           {swap.title}
@@ -120,6 +119,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 14,
+    backgroundColor: colors.duskRaised,
     alignItems: 'center',
     justifyContent: 'center',
   },

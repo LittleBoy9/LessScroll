@@ -23,7 +23,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
         const focused = state.index === index;
         const { options } = descriptors[route.key];
         const label = options.title ?? route.name;
-        const color = focused ? 'ember' : 'textMuted';
+        const color = focused ? 'text' : 'textMuted';
 
         const onPress = () => {
           const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });

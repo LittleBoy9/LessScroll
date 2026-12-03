@@ -1,5 +1,4 @@
 import type { IconName } from '@/components/ui';
-import type { ColorToken } from '@/theme';
 
 export type SwapCategory = 'Body' | 'Mind' | 'People' | 'Learn';
 
@@ -10,13 +9,6 @@ export type Swap = {
   category: SwapCategory;
   icon: IconName;
   steps: string[];
-};
-
-export const categoryTint: Record<SwapCategory, { tint: ColorToken; soft: ColorToken }> = {
-  Body: { tint: 'butter', soft: 'butterSoft' },
-  Mind: { tint: 'lilac', soft: 'lilacSoft' },
-  People: { tint: 'rose', soft: 'roseSoft' },
-  Learn: { tint: 'mintText', soft: 'mintSoft' },
 };
 
 /** Two-minute alternatives offered when the thumb wants reels. */

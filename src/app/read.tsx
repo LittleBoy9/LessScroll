@@ -99,7 +99,7 @@ function Session({ book, onChangeBook }: { book: Book; onChangeBook: () => void 
             instead of reels
           </Text>
         </View>
-        <ProgressBar progress={pages / PAGE_GOAL} color="ember" trackColor="paperDeep" />
+        <ProgressBar progress={pages / PAGE_GOAL} color="mint" trackColor="paperDeep" />
         <Button label={pages > 0 ? `Finish · log ${pages} ${pages === 1 ? 'page' : 'pages'}` : 'Finish'} variant="ink" onPress={finish} />
         <Button label="Change book" variant="inkGhost" size="sm" onPress={onChangeBook} />
       </View>

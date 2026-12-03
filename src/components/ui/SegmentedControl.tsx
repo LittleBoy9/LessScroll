@@ -28,7 +28,7 @@ export function SegmentedControl<T extends string>({
             accessibilityState={{ checked: selected }}
             onPress={() => onChange(o.value)}
             style={[styles.option, selected && styles.selected]}>
-            <Text variant="label" color={selected ? 'onEmber' : 'textSecondary'}>
+            <Text variant="label" color={selected ? 'night' : 'textSecondary'}>
               {o.label}
             </Text>
           </Pressable>
@@ -54,6 +54,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   selected: {
-    backgroundColor: colors.ember,
+    backgroundColor: colors.text,
   },
 });

@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Chip, Icon, Screen, Text } from '@/components/ui';
 import { localDate } from '@/features/pause/store';
 import { useReading } from '@/features/reading/store';
-import { categoryTint, swapCatalog, type SwapCategory } from '@/features/swaps/catalog';
+import { swapCatalog, type SwapCategory } from '@/features/swaps/catalog';
 import { useSwaps } from '@/features/swaps/store';
 import { colors, radii, spacing } from '@/theme';
 
@@ -58,7 +58,6 @@ export default function InsteadScreen() {
 
       <View style={styles.list}>
         {list.map((s, i) => {
-          const t = categoryTint[s.category];
           return (
             <Pressable
               key={s.id}
@@ -66,8 +65,8 @@ export default function InsteadScreen() {
               accessibilityLabel={`${s.title}, ${s.minutes} minute${s.minutes === 1 ? '' : 's'}`}
               onPress={() => router.push({ pathname: '/swap/[id]', params: { id: s.id } })}
               style={({ pressed }) => [styles.row, i > 0 && styles.divider, pressed && styles.rowPressed]}>
-              <View style={[styles.tile, { backgroundColor: colors[t.soft] }]}>
-                <Icon name={s.icon} size={20} color={t.tint} strokeWidth={1.9} />
+              <View style={styles.tile}>
+                <Icon name={s.icon} size={20} color="textSecondary" strokeWidth={1.9} />
               </View>
               <View style={styles.flex}>
                 <Text variant="bodyStrong" style={styles.rowTitle}>
@@ -142,6 +141,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: radii.sm,
+    backgroundColor: colors.duskRaised,
     alignItems: 'center',
     justifyContent: 'center',
   },

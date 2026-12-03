@@ -22,7 +22,7 @@ export function ProgressRing({
   progress,
   size = 168,
   strokeWidth = 14,
-  color = 'ember',
+  color = 'text',
   trackColor = 'line',
   accessibilityLabel,
   children,
@@ -72,7 +72,7 @@ export type ProgressBarProps = {
 export function ProgressBar({
   progress,
   height = 6,
-  color = 'ember',
+  color = 'text',
   trackColor = 'line',
 }: ProgressBarProps) {
   return (

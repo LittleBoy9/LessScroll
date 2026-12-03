@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.line,
   },
   barDone: {
-    backgroundColor: colors.ember,
+    backgroundColor: colors.text,
   },
   count: {
     width: 32,
