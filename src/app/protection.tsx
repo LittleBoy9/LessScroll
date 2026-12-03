@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Card, Icon, IconButton, ProgressRing, Screen, Text } from '@/components/ui';
+import { Button, Card, Icon, IconButton, ProgressRing, Screen, Text } from '@/components/ui';
 import { AccessibilityDisclosure } from '@/features/onboarding/components/AccessibilityDisclosure';
 import { PermissionRow } from '@/features/onboarding/components/PermissionRow';
 import type { PermissionId } from '@/features/permissions/catalog';
@@ -72,6 +72,18 @@ export default function ProtectionScreen() {
           With notifications on, LessScroll tells you if protection stops instead of failing silently.
         </Text>
       </View>
+
+      <Button
+        label="Detection lab"
+        variant="ghost"
+        size="md"
+        icon="eye"
+        iconPosition="start"
+        onPress={() => router.push('/detection-lab')}
+      />
+      <Text variant="caption" color="textMuted" align="center">
+        For bug reports: see which screens LessScroll recognises.
+      </Text>
 
       <AccessibilityDisclosure
         visible={showDisclosure}
