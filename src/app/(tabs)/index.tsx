@@ -5,8 +5,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Button, Card, Icon, ProgressBar, ProgressRing, Screen, Text } from '@/components/ui';
 import { trackedAppCatalog } from '@/features/apps/catalog';
 import { useProtectionEnabled, useTodayStats } from '@/features/detection/useToday';
+import { pagesReadToday, useReading } from '@/features/reading/store';
 import { useSettings } from '@/features/settings/store';
-import { colors, radii, spacing } from '@/theme';
+import { colors, fonts, radii, spacing } from '@/theme';
 
 function greeting(): string {
   const h = new Date().getHours();
@@ -101,6 +102,8 @@ export default function TodayScreen() {
         </View>
       </Card>
 
+      <BookCard />
+
       {__DEV__ ? (
         <View style={styles.dev}>
           <Text variant="overline" color="textMuted">
@@ -118,6 +121,68 @@ export default function TodayScreen() {
         </View>
       ) : null}
     </Screen>
+  );
+}
+
+function BookCard() {
+  const book = useReading((s) => s.book);
+  const sessions = useReading((s) => s.sessions);
+  const readToday = pagesReadToday(sessions);
+
+  if (!book) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push('/read')}
+        style={({ pressed }) => [styles.book, pressed && styles.pressed]}>
+        <View style={[styles.cover, styles.coverEmpty]}>
+          <Icon name="plus" color="inkMuted" />
+        </View>
+        <View style={styles.flex}>
+          <Text variant="overline" color="inkMuted">
+            Your book
+          </Text>
+          <Text variant="readingTitle" color="ink">
+            Add what you are reading
+          </Text>
+          <Text variant="caption" color="inkMuted">
+            The pause card will offer it instead of reels.
+          </Text>
+        </View>
+      </Pressable>
+    );
+  }
+
+  return (
+    <View style={styles.book}>
+      <View style={styles.cover}>
+        <Text variant="caption" color="paper" style={styles.coverText} numberOfLines={3}>
+          {book.title}
+        </Text>
+      </View>
+      <View style={[styles.flex, styles.bookBody]}>
+        <View>
+          <Text variant="overline" color="inkMuted">
+            Your book{readToday > 0 ? ` · ${readToday} ${readToday === 1 ? 'page' : 'pages'} today` : ''}
+          </Text>
+          <Text variant="readingTitle" color="ink" numberOfLines={1}>
+            {book.title}
+          </Text>
+          <Text variant="caption" color="inkMuted">
+            {book.author ? `${book.author} · ` : ''}page {book.currentPage} of {book.totalPages}
+          </Text>
+        </View>
+        <ProgressBar progress={book.currentPage / book.totalPages} height={5} color="ink" trackColor="paperDeep" />
+        <Button
+          label="Read 3 pages"
+          variant="ink"
+          size="sm"
+          icon="arrowRight"
+          onPress={() => router.push('/read')}
+          style={styles.start}
+        />
+      </View>
+    </View>
   );
 }
 
@@ -189,5 +254,42 @@ const styles = StyleSheet.create({
   dev: {
     gap: spacing.xs,
     marginTop: spacing.md,
+  },
+  book: {
+    flexDirection: 'row',
+    gap: 14,
+    padding: spacing.md,
+    borderRadius: 22,
+    backgroundColor: colors.paper,
+  },
+  bookBody: {
+    gap: spacing.xs,
+  },
+  cover: {
+    width: 64,
+    height: 92,
+    padding: spacing.xs,
+    justifyContent: 'flex-end',
+    borderTopLeftRadius: 6,
+    borderBottomLeftRadius: 6,
+    borderTopRightRadius: 10,
+    borderBottomRightRadius: 10,
+    backgroundColor: '#5B3A52',
+  },
+  coverEmpty: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.paperDeep,
+  },
+  coverText: {
+    fontFamily: fonts.reading,
+    fontSize: 10,
+    lineHeight: 12,
+  },
+  start: {
+    alignSelf: 'flex-start',
+  },
+  pressed: {
+    opacity: 0.85,
   },
 });

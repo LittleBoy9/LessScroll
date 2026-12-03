@@ -45,6 +45,9 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="ui-gallery" />
           <Stack.Screen name="detection-lab" />
+          <Stack.Screen name="pause" options={{ animation: 'fade' }} />
+          <Stack.Screen name="unlock" options={{ animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="read" options={{ animation: 'fade', contentStyle: { backgroundColor: colors.paper } }} />
         </Stack.Protected>
         <Stack.Protected guard={!onboardingComplete}>
           <Stack.Screen name="onboarding" />

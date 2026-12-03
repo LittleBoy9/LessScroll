@@ -8,3 +8,4 @@ export { Screen, type ScreenProps } from './Screen';
 export { SegmentedControl, type SegmentedControlProps } from './SegmentedControl';
 export { Switch, type SwitchProps } from './Switch';
 export { Text, type TextProps } from './Text';
+export { TextField, type TextFieldProps } from './TextField';

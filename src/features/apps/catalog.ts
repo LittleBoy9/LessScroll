@@ -2,6 +2,8 @@
 export const trackedAppCatalog = [
   {
     id: 'instagram',
+    shortName: 'Instagram',
+    feedName: 'Reels',
     name: 'Instagram Reels',
     initials: 'IG',
     tint: '#C2577F',
@@ -11,6 +13,8 @@ export const trackedAppCatalog = [
   },
   {
     id: 'youtube',
+    shortName: 'YouTube',
+    feedName: 'Shorts',
     name: 'YouTube Shorts',
     initials: 'YT',
     tint: '#C9483F',
@@ -20,6 +24,8 @@ export const trackedAppCatalog = [
   },
   {
     id: 'facebook',
+    shortName: 'Facebook',
+    feedName: 'Reels',
     name: 'Facebook Reels',
     initials: 'FB',
     tint: '#4A68C9',
@@ -29,6 +35,8 @@ export const trackedAppCatalog = [
   },
   {
     id: 'snapchat',
+    shortName: 'Snapchat',
+    feedName: 'Spotlight',
     name: 'Snapchat Spotlight',
     initials: 'SC',
     tint: '#8C7D1F',
@@ -38,6 +46,8 @@ export const trackedAppCatalog = [
   },
   {
     id: 'moj',
+    shortName: 'Moj',
+    feedName: 'feed',
     name: 'Moj',
     initials: 'MJ',
     tint: '#7A54C9',
@@ -48,3 +58,8 @@ export const trackedAppCatalog = [
 ] as const;
 
 export type TrackedAppId = (typeof trackedAppCatalog)[number]['id'];
+export type TrackedApp = (typeof trackedAppCatalog)[number];
+
+export function appByPackage(packageName: string | undefined): TrackedApp | undefined {
+  return trackedAppCatalog.find((a) => a.androidPackage === packageName);
+}

@@ -6,6 +6,15 @@
     android:name="android.permission.PACKAGE_USAGE_STATS"
     tools:ignore="ProtectedPermissions" />
 
+  <!-- Android 11+ hides other apps unless declared; needed to reopen them from the pause card. -->
+  <queries>
+    <package android:name="com.instagram.android" />
+    <package android:name="com.google.android.youtube" />
+    <package android:name="com.facebook.katana" />
+    <package android:name="com.snapchat.android" />
+    <package android:name="in.mohalla.video" />
+  </queries>
+
   <application>
     <!-- Detects Reels/Shorts screens and counts reels. Bound only by the system. -->
     <service

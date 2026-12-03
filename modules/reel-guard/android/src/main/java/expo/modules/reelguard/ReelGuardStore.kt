@@ -14,12 +14,15 @@ typealias ReelGuardListener = (name: String, body: Map<String, Any?>) -> Unit
 /**
  * @param rules package name -> view ID names that mark a short-video screen
  * (or its scrolling pager). The special value "*" means the whole app is a feed.
+ * @param pauseUrl deep link opened when the limit is reached, e.g. "lessscroll://pause".
  */
 data class ReelGuardConfig(
   val budget: Int,
   val unit: String,
   val rules: Map<String, List<String>>,
   val counterEnabled: Boolean,
+  val pauseEnabled: Boolean,
+  val pauseUrl: String?,
 ) {
   val packages: Set<String> get() = rules.keys
   val countsMinutes: Boolean get() = unit == "minutes"
@@ -31,9 +34,17 @@ data class DayStats(
   val shortVideoMs: Long,
   val reelsByPackage: Map<String, Int>,
   val msByPackage: Map<String, Long>,
+  /** Extra reels (or minutes) granted by unlocks today. */
+  val extra: Int,
+  /** How many extra unlocks were used today. */
+  val unlocks: Int,
 ) {
   fun used(config: ReelGuardConfig): Int =
     if (config.countsMinutes) (shortVideoMs / 60_000L).toInt() else reels
+
+  fun allowance(config: ReelGuardConfig): Int = config.budget + extra
+
+  fun overLimit(config: ReelGuardConfig): Boolean = used(config) >= allowance(config)
 
   fun toMap(): Map<String, Any?> = mapOf(
     "date" to date,
@@ -41,6 +52,8 @@ data class DayStats(
     "shortVideoMs" to shortVideoMs.toDouble(),
     "reelsByPackage" to reelsByPackage,
     "msByPackage" to msByPackage.mapValues { it.value.toDouble() },
+    "extra" to extra,
+    "unlocks" to unlocks,
   )
 }
 
@@ -51,11 +64,9 @@ data class DayStats(
  */
 object ReelGuardStore {
   private const val PREFS = "expo.modules.reelguard"
-  private const val KEY_BUDGET = "config.budget"
-  private const val KEY_UNIT = "config.unit"
-  private const val KEY_RULES = "config.rules"
-  private const val KEY_COUNTER = "config.counterEnabled"
+  private const val KEY_CONFIG = "config.json"
   private const val KEY_STATS = "stats.today"
+  private const val EXIT_WINDOW_MS = 6_000L
 
   private val listeners = CopyOnWriteArrayList<ReelGuardListener>()
 
@@ -65,6 +76,10 @@ object ReelGuardStore {
   @Volatile var debugCapture = false
 
   @Volatile var serviceConnected = false
+
+  /** Set when the person taps "Back to <app>" on the pause card: leave its feed once, then stop. */
+  @Volatile private var pendingExitPackage: String? = null
+  @Volatile private var pendingExitUntil = 0L
 
   private fun prefs(context: Context): SharedPreferences =
     context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -87,41 +102,51 @@ object ReelGuardStore {
     }
   }
 
+  // Exit request
+
+  fun requestExit(pkg: String, now: Long) {
+    pendingExitPackage = pkg
+    pendingExitUntil = now + EXIT_WINDOW_MS
+  }
+
+  fun isExitPending(pkg: String, now: Long): Boolean =
+    pendingExitPackage == pkg && now < pendingExitUntil
+
+  fun clearExit() {
+    pendingExitPackage = null
+  }
+
   // Config
 
   fun config(context: Context): ReelGuardConfig =
-    cachedConfig ?: readConfig(context).also { cachedConfig = it }
+    cachedConfig ?: parseConfig(prefs(context).getString(KEY_CONFIG, null)).also { cachedConfig = it }
 
-  private fun readConfig(context: Context): ReelGuardConfig {
-    val p = prefs(context)
+  fun saveConfig(context: Context, json: String) {
+    prefs(context).edit().putString(KEY_CONFIG, json).apply()
+    cachedConfig = parseConfig(json)
+  }
+
+  private fun parseConfig(json: String?): ReelGuardConfig {
+    val o = try {
+      if (json.isNullOrBlank()) JSONObject() else JSONObject(json)
+    } catch (_: Exception) {
+      JSONObject()
+    }
     return ReelGuardConfig(
-      budget = p.getInt(KEY_BUDGET, 15),
-      unit = p.getString(KEY_UNIT, "reels") ?: "reels",
-      rules = parseRules(p.getString(KEY_RULES, null)),
-      counterEnabled = p.getBoolean(KEY_COUNTER, true),
+      budget = o.optInt("budget", 15),
+      unit = o.optString("unit", "reels"),
+      rules = parseRules(o.optJSONObject("rules")),
+      counterEnabled = o.optBoolean("counterEnabled", true),
+      pauseEnabled = o.optBoolean("pauseEnabled", true),
+      pauseUrl = o.optString("pauseUrl").takeIf { it.isNotBlank() },
     )
   }
 
-  fun saveConfig(context: Context, budget: Int, unit: String, rulesJson: String, counterEnabled: Boolean) {
-    prefs(context).edit()
-      .putInt(KEY_BUDGET, budget)
-      .putString(KEY_UNIT, unit)
-      .putString(KEY_RULES, rulesJson)
-      .putBoolean(KEY_COUNTER, counterEnabled)
-      .apply()
-    cachedConfig = ReelGuardConfig(budget, unit, parseRules(rulesJson), counterEnabled)
-  }
-
-  private fun parseRules(json: String?): Map<String, List<String>> {
-    if (json.isNullOrBlank()) return emptyMap()
-    return try {
-      val obj = JSONObject(json)
-      obj.keys().asSequence().associateWith { key ->
-        val arr = obj.optJSONArray(key) ?: JSONArray()
-        List(arr.length()) { arr.optString(it) }.filter { it.isNotBlank() }
-      }
-    } catch (_: Exception) {
-      emptyMap()
+  private fun parseRules(obj: JSONObject?): Map<String, List<String>> {
+    if (obj == null) return emptyMap()
+    return obj.keys().asSequence().associateWith { key ->
+      val arr = obj.optJSONArray(key) ?: JSONArray()
+      List(arr.length()) { arr.optString(it) }.filter { it.isNotBlank() }
     }
   }
 
@@ -143,13 +168,15 @@ object ReelGuardStore {
             shortVideoMs = o.optLong("ms"),
             reelsByPackage = o.optJSONObject("reelsBy").toIntMap(),
             msByPackage = o.optJSONObject("msBy").toLongMap(),
+            extra = o.optInt("extra"),
+            unlocks = o.optInt("unlocks"),
           )
         }
       } catch (_: Exception) {
         // Corrupt or old format: start the day fresh.
       }
     }
-    return DayStats(date, 0, 0L, emptyMap(), emptyMap())
+    return DayStats(date, 0, 0L, emptyMap(), emptyMap(), 0, 0)
   }
 
   @Synchronized
@@ -175,6 +202,14 @@ object ReelGuardStore {
   }
 
   @Synchronized
+  fun grantExtra(context: Context, amount: Int): DayStats {
+    val s = stats(context)
+    val next = s.copy(extra = s.extra + amount, unlocks = s.unlocks + 1)
+    saveStats(context, next)
+    return next
+  }
+
+  @Synchronized
   fun resetToday(context: Context) {
     prefs(context).edit().remove(KEY_STATS).apply()
   }
@@ -186,6 +221,8 @@ object ReelGuardStore {
       .put("ms", s.shortVideoMs)
       .put("reelsBy", JSONObject(s.reelsByPackage))
       .put("msBy", JSONObject(s.msByPackage))
+      .put("extra", s.extra)
+      .put("unlocks", s.unlocks)
     prefs(context).edit().putString(KEY_STATS, o.toString()).apply()
   }
 

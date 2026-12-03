@@ -3,9 +3,11 @@ package expo.modules.reelguard
 import android.app.AppOpsManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.os.PowerManager
 import android.os.Process
+import android.os.SystemClock
 import android.provider.Settings
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
@@ -20,7 +22,7 @@ class ReelGuardModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("ReelGuard")
 
-    Events("onShortVideoChange", "onReel", "onBudgetReached", "onDebugIds")
+    Events("onShortVideoChange", "onReel", "onBudgetReached", "onPause", "onDebugIds")
 
     OnStartObserving { ReelGuardStore.addListener(listener) }
     OnStopObserving { ReelGuardStore.removeListener(listener) }
@@ -36,13 +38,28 @@ class ReelGuardModule : Module() {
       power.isIgnoringBatteryOptimizations(context.packageName)
     }
 
-    Function("setConfig") { budget: Int, unit: String, rulesJson: String, counterEnabled: Boolean ->
-      ReelGuardStore.saveConfig(context, budget, unit, rulesJson, counterEnabled)
-    }
+    Function("setConfig") { json: String -> ReelGuardStore.saveConfig(context, json) }
 
     Function("getToday") { ReelGuardStore.stats(context).toMap() }
 
     Function("resetToday") { ReelGuardStore.resetToday(context) }
+
+    /** Adds extra reels (or minutes) to today's allowance after an unlock. */
+    Function("grantExtra") { amount: Int -> ReelGuardStore.grantExtra(context, amount).toMap() }
+
+    /** Brings the app back to the front and, with `leaveFeed`, steps out of its short-video screen. */
+    Function("returnToApp") { pkg: String, leaveFeed: Boolean ->
+      if (leaveFeed) ReelGuardStore.requestExit(pkg, SystemClock.elapsedRealtime())
+      val intent = context.packageManager.getLaunchIntentForPackage(pkg)
+      if (intent == null) {
+        ReelGuardStore.clearExit()
+        false
+      } else {
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(intent)
+        true
+      }
+    }
 
     Function("setDebugCapture") { enabled: Boolean -> ReelGuardStore.debugCapture = enabled }
   }

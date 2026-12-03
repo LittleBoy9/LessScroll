@@ -26,6 +26,13 @@ Install the APK on your phone, then run `npx expo start` and open the project fr
 - `src/features/detection/rules.ts`: which view IDs mean "short-video screen" for each app. Apps change these, so confirm them on a real phone: Today, then Detection lab (development builds only), turn on "Capture view IDs", open Reels or Shorts, come back, and read or share the IDs.
 - The counter uses an accessibility overlay window, so the app does not ask for "Display over other apps".
 
+## Pause card, unlocks and reading
+
+- When today's allowance is used up, the native service opens `lessscroll://pause?package=…` (`src/app/pause.tsx`). Pressing Back or reopening the feed brings the pause card back.
+- "Back to Instagram" reopens the app and steps out of its Reels screen with one Back press. That's the only action LessScroll ever takes in another app, and only after the person taps the button.
+- Extra unlocks (`src/app/unlock.tsx`, rules in `src/features/pause/policy.ts`) add 5 reels or minutes. Each one waits longer (20s, 40s, 60s), and from the second one the person gives a reason. Default is 3 a day (`extraUnlocksPerDay` in settings).
+- Reading (`src/app/read.tsx`): the person adds the book they're reading, then logs pages turned in a timed session. Today and the pause card show the book.
+
 ## Checks
 
 ```bash

@@ -5,7 +5,7 @@ import { colors, minTouch, radii, spacing, type ColorToken } from '@/theme';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'ink';
+type Variant = 'primary' | 'secondary' | 'ghost' | 'ink' | 'inkGhost';
 type Size = 'lg' | 'md' | 'sm';
 
 export type ButtonProps = {
@@ -25,6 +25,7 @@ const variantStyles: Record<Variant, { bg: string; border: string; text: ColorTo
   secondary: { bg: 'transparent', border: colors.lineStrong, text: 'text' },
   ghost: { bg: 'transparent', border: 'transparent', text: 'textSecondary' },
   ink: { bg: colors.ink, border: colors.ink, text: 'paper' },
+  inkGhost: { bg: 'transparent', border: 'transparent', text: 'inkMuted' },
 };
 
 const sizeStyles: Record<Size, { height: number; radius: number; paddingX: number }> = {
@@ -35,7 +36,7 @@ const sizeStyles: Record<Size, { height: number; radius: number; paddingX: numbe
 
 /**
  * The one thing on a screen the person should tap gets `primary` (ember).
- * Everything else is `secondary` or `ghost`. Use `ink` on paper surfaces.
+ * Everything else is `secondary` or `ghost`. On paper surfaces use `ink` and `inkGhost`.
  */
 export function Button({
   label,
@@ -51,6 +52,7 @@ export function Button({
   const v = variantStyles[variant];
   const s = sizeStyles[size];
   const textColor: ColorToken = disabled ? 'textMuted' : v.text;
+  const isGhost = variant === 'ghost' || variant === 'inkGhost';
 
   return (
     <Pressable
@@ -66,8 +68,8 @@ export function Button({
           minHeight: s.height,
           borderRadius: s.radius,
           paddingHorizontal: s.paddingX,
-          backgroundColor: disabled && variant !== 'ghost' ? colors.dusk : v.bg,
-          borderColor: disabled && variant !== 'ghost' ? colors.lineStrong : v.border,
+          backgroundColor: disabled && !isGhost ? colors.dusk : v.bg,
+          borderColor: disabled && !isGhost ? colors.lineStrong : v.border,
         },
         pressed && !disabled && styles.pressed,
         style,

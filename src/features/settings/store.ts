@@ -21,6 +21,8 @@ type SettingsState = {
   trackedApps: Record<TrackedAppId, boolean>;
   /** The person saw and agreed to the Accessibility disclosure (Play policy requirement). */
   accessibilityDisclosureAccepted: boolean;
+  /** How many times a day the pause card can be unlocked for a few more reels. 0 = strict. */
+  extraUnlocksPerDay: number;
 };
 
 type SettingsActions = {
@@ -46,6 +48,7 @@ const initialState: SettingsState = {
   minuteBudget: 15,
   trackedApps: defaultTrackedApps,
   accessibilityDisclosureAccepted: false,
+  extraUnlocksPerDay: 3,
 };
 
 const clampBudget = (n: number) => Math.min(BUDGET_MAX, Math.max(BUDGET_MIN, n));
@@ -82,6 +85,7 @@ export const useSettings = create<SettingsState & SettingsActions>()(
         minuteBudget: s.minuteBudget,
         trackedApps: s.trackedApps,
         accessibilityDisclosureAccepted: s.accessibilityDisclosureAccepted,
+        extraUnlocksPerDay: s.extraUnlocksPerDay,
       }),
       // Apps added in later versions get their default on/off state.
       merge: (persisted, current) => {

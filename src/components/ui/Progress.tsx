@@ -38,23 +38,24 @@ export function ProgressRing({
       accessibilityRole="progressbar"
       accessibilityLabel={accessibilityLabel}
       style={{ width: size, height: size }}>
-      <Svg width={size} height={size}>
-        <Circle cx={c} cy={c} r={r} fill="none" stroke={colors[trackColor]} strokeWidth={strokeWidth} />
-        {filled > 0 ? (
-          <Circle
-            cx={c}
-            cy={c}
-            r={r}
-            fill="none"
-            stroke={colors[color]}
-            strokeWidth={strokeWidth}
-            strokeLinecap="round"
-            strokeDasharray={`${filled} ${circumference}`}
-            rotation={-90}
-            origin={`${c}, ${c}`}
-          />
-        ) : null}
-      </Svg>
+      {/* Rotated so the ring starts at 12 o'clock. */}
+      <View style={styles.startAtTop}>
+        <Svg width={size} height={size}>
+          <Circle cx={c} cy={c} r={r} fill="none" stroke={colors[trackColor]} strokeWidth={strokeWidth} />
+          {filled > 0 ? (
+            <Circle
+              cx={c}
+              cy={c}
+              r={r}
+              fill="none"
+              stroke={colors[color]}
+              strokeWidth={strokeWidth}
+              strokeLinecap="round"
+              strokeDasharray={`${filled} ${circumference}`}
+            />
+          ) : null}
+        </Svg>
+      </View>
       {children ? <View style={styles.center}>{children}</View> : null}
     </View>
   );
@@ -92,6 +93,9 @@ export function ProgressBar({
 }
 
 const styles = StyleSheet.create({
+  startAtTop: {
+    transform: [{ rotate: '-90deg' }],
+  },
   center: {
     ...StyleSheet.absoluteFill,
     alignItems: 'center',
