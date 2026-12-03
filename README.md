@@ -33,6 +33,14 @@ Install the APK on your phone, then run `npx expo start` and open the project fr
 - Extra unlocks (`src/app/unlock.tsx`, rules in `src/features/pause/policy.ts`) add 5 reels or minutes. Each one waits longer (20s, 40s, 60s), and from the second one the person gives a reason. Default is 3 a day (`extraUnlocksPerDay` in settings).
 - Reading (`src/app/read.tsx`): the person adds the book they're reading, then logs pages turned in a timed session. Today and the pause card show the book.
 
+## Insights, swaps, rules
+
+- The native counter keeps 60 days of history (reels, minutes, pauses, unlocks, reels per hour). `useHistory()` in `src/features/detection/useHistory.ts` reads it.
+- Insights: this week against last week, a tappable bar chart with the budget line, pages read, how often the pause card worked, evening mood, and the busiest hour.
+- Instead: two-minute swaps (`src/features/swaps/catalog.ts`) with guided steps and a timer. Finished swaps are counted.
+- Rules: budget (lowering is instant, raising waits 24 hours), apps, quiet hours (bedtime 11 pm–7 am, mornings 5–9 am, enforced natively), heads-up near the limit, unlocks per day, strict mode (7 days, no unlocks or increases), evening check-in, and a link to Protection.
+- Evening check-in (`src/app/reflect.tsx`): a daily local notification at 9:30 pm opens it. Needs notification permission.
+
 ## Checks
 
 ```bash

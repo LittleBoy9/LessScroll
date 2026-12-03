@@ -5,16 +5,25 @@ import android.content.SharedPreferences
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
 
 typealias ReelGuardListener = (name: String, body: Map<String, Any?>) -> Unit
 
+/** A daily window in minutes after midnight. `start > end` wraps past midnight (23:00 to 07:00). */
+data class QuietWindow(val start: Int, val end: Int) {
+  fun contains(minuteOfDay: Int): Boolean =
+    if (start <= end) minuteOfDay in start until end else minuteOfDay >= start || minuteOfDay < end
+}
+
 /**
  * @param rules package name -> view ID names that mark a short-video screen
  * (or its scrolling pager). The special value "*" means the whole app is a feed.
  * @param pauseUrl deep link opened when the limit is reached, e.g. "lessscroll://pause".
+ * @param quietHours times when short videos are paused regardless of the budget.
+ * @param headsUp show "N left" on the counter when the allowance is nearly used.
  */
 data class ReelGuardConfig(
   val budget: Int,
@@ -23,9 +32,18 @@ data class ReelGuardConfig(
   val counterEnabled: Boolean,
   val pauseEnabled: Boolean,
   val pauseUrl: String?,
+  val quietHours: List<QuietWindow>,
+  val headsUp: Boolean,
 ) {
   val packages: Set<String> get() = rules.keys
   val countsMinutes: Boolean get() = unit == "minutes"
+
+  fun isQuietNow(): Boolean {
+    if (quietHours.isEmpty()) return false
+    val c = Calendar.getInstance()
+    val minute = c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE)
+    return quietHours.any { it.contains(minute) }
+  }
 }
 
 data class DayStats(
@@ -38,6 +56,10 @@ data class DayStats(
   val extra: Int,
   /** How many extra unlocks were used today. */
   val unlocks: Int,
+  /** How many times the pause card was shown today. */
+  val pauses: Int,
+  /** Reels per hour of the day, 24 entries. */
+  val reelsByHour: List<Int>,
 ) {
   fun used(config: ReelGuardConfig): Int =
     if (config.countsMinutes) (shortVideoMs / 60_000L).toInt() else reels
@@ -54,18 +76,26 @@ data class DayStats(
     "msByPackage" to msByPackage.mapValues { it.value.toDouble() },
     "extra" to extra,
     "unlocks" to unlocks,
+    "pauses" to pauses,
+    "reelsByHour" to reelsByHour,
   )
+
+  companion object {
+    fun empty(date: String) = DayStats(date, 0, 0L, emptyMap(), emptyMap(), 0, 0, 0, List(24) { 0 })
+  }
 }
 
 /**
  * Shared state between the Accessibility service and the JS module. Both run in the
- * app's process; SharedPreferences keeps config and today's counts across restarts,
- * so counting works even when the JS side isn't running.
+ * app's process; SharedPreferences keeps config, today's counts and recent days
+ * across restarts, so counting works even when the JS side isn't running.
  */
 object ReelGuardStore {
   private const val PREFS = "expo.modules.reelguard"
   private const val KEY_CONFIG = "config.json"
   private const val KEY_STATS = "stats.today"
+  private const val KEY_HISTORY = "stats.history"
+  private const val HISTORY_DAYS = 60
   private const val EXIT_WINDOW_MS = 6_000L
 
   private val listeners = CopyOnWriteArrayList<ReelGuardListener>()
@@ -139,6 +169,8 @@ object ReelGuardStore {
       counterEnabled = o.optBoolean("counterEnabled", true),
       pauseEnabled = o.optBoolean("pauseEnabled", true),
       pauseUrl = o.optString("pauseUrl").takeIf { it.isNotBlank() },
+      quietHours = parseQuietHours(o.optJSONArray("quietHours")),
+      headsUp = o.optBoolean("headsUp", true),
     )
   }
 
@@ -150,41 +182,96 @@ object ReelGuardStore {
     }
   }
 
-  // Today's stats
+  private fun parseQuietHours(arr: JSONArray?): List<QuietWindow> {
+    if (arr == null) return emptyList()
+    return List(arr.length()) { arr.optJSONObject(it) }
+      .filterNotNull()
+      .map { QuietWindow(it.optInt("start"), it.optInt("end")) }
+      .filter { it.start != it.end }
+  }
+
+  // Days
 
   private fun today(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
+  private fun parseDay(o: JSONObject): DayStats {
+    val hours = o.optJSONArray("byHour")
+    return DayStats(
+      date = o.optString("date"),
+      reels = o.optInt("reels"),
+      shortVideoMs = o.optLong("ms"),
+      reelsByPackage = o.optJSONObject("reelsBy").toIntMap(),
+      msByPackage = o.optJSONObject("msBy").toLongMap(),
+      extra = o.optInt("extra"),
+      unlocks = o.optInt("unlocks"),
+      pauses = o.optInt("pauses"),
+      reelsByHour = List(24) { hours?.optInt(it) ?: 0 },
+    )
+  }
+
+  private fun dayToJson(s: DayStats): JSONObject = JSONObject()
+    .put("date", s.date)
+    .put("reels", s.reels)
+    .put("ms", s.shortVideoMs)
+    .put("reelsBy", JSONObject(s.reelsByPackage))
+    .put("msBy", JSONObject(s.msByPackage))
+    .put("extra", s.extra)
+    .put("unlocks", s.unlocks)
+    .put("pauses", s.pauses)
+    .put("byHour", JSONArray(s.reelsByHour))
+
+  /** Today's stats. When the date has changed, yesterday's are moved into history first. */
   @Synchronized
   fun stats(context: Context): DayStats {
     val date = today()
-    val raw = prefs(context).getString(KEY_STATS, null)
-    if (raw != null) {
-      try {
-        val o = JSONObject(raw)
-        if (o.optString("date") == date) {
-          return DayStats(
-            date = date,
-            reels = o.optInt("reels"),
-            shortVideoMs = o.optLong("ms"),
-            reelsByPackage = o.optJSONObject("reelsBy").toIntMap(),
-            msByPackage = o.optJSONObject("msBy").toLongMap(),
-            extra = o.optInt("extra"),
-            unlocks = o.optInt("unlocks"),
-          )
-        }
-      } catch (_: Exception) {
-        // Corrupt or old format: start the day fresh.
-      }
+    val raw = prefs(context).getString(KEY_STATS, null) ?: return DayStats.empty(date)
+    val saved = try {
+      parseDay(JSONObject(raw))
+    } catch (_: Exception) {
+      return DayStats.empty(date)
     }
-    return DayStats(date, 0, 0L, emptyMap(), emptyMap(), 0, 0)
+    if (saved.date == date) return saved
+    archive(context, saved)
+    val fresh = DayStats.empty(date)
+    saveStats(context, fresh)
+    return fresh
+  }
+
+  private fun archive(context: Context, day: DayStats) {
+    if (day.date.isBlank()) return
+    val history = readHistoryJson(context)
+    history.put(day.date, dayToJson(day))
+    val keep = history.keys().asSequence().toList().sortedDescending().take(HISTORY_DAYS).toSet()
+    val pruned = JSONObject()
+    for (key in keep) pruned.put(key, history.get(key))
+    prefs(context).edit().putString(KEY_HISTORY, pruned.toString()).apply()
+  }
+
+  private fun readHistoryJson(context: Context): JSONObject = try {
+    JSONObject(prefs(context).getString(KEY_HISTORY, null) ?: "{}")
+  } catch (_: Exception) {
+    JSONObject()
+  }
+
+  /** Recent days by date, including today. */
+  @Synchronized
+  fun history(context: Context): Map<String, Map<String, Any?>> {
+    val today = stats(context)
+    val history = readHistoryJson(context)
+    val days = history.keys().asSequence().mapNotNull { key ->
+      history.optJSONObject(key)?.let { key to parseDay(it).toMap() }
+    }.toMap()
+    return days + (today.date to today.toMap())
   }
 
   @Synchronized
   fun addReel(context: Context, pkg: String): DayStats {
     val s = stats(context)
+    val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
     val next = s.copy(
       reels = s.reels + 1,
       reelsByPackage = s.reelsByPackage + (pkg to (s.reelsByPackage[pkg] ?: 0) + 1),
+      reelsByHour = s.reelsByHour.mapIndexed { i, n -> if (i == hour) n + 1 else n },
     )
     saveStats(context, next)
     return next
@@ -197,6 +284,14 @@ object ReelGuardStore {
       shortVideoMs = s.shortVideoMs + ms,
       msByPackage = s.msByPackage + (pkg to (s.msByPackage[pkg] ?: 0L) + ms),
     )
+    saveStats(context, next)
+    return next
+  }
+
+  @Synchronized
+  fun addPause(context: Context): DayStats {
+    val s = stats(context)
+    val next = s.copy(pauses = s.pauses + 1)
     saveStats(context, next)
     return next
   }
@@ -215,15 +310,7 @@ object ReelGuardStore {
   }
 
   private fun saveStats(context: Context, s: DayStats) {
-    val o = JSONObject()
-      .put("date", s.date)
-      .put("reels", s.reels)
-      .put("ms", s.shortVideoMs)
-      .put("reelsBy", JSONObject(s.reelsByPackage))
-      .put("msBy", JSONObject(s.msByPackage))
-      .put("extra", s.extra)
-      .put("unlocks", s.unlocks)
-    prefs(context).edit().putString(KEY_STATS, o.toString()).apply()
+    prefs(context).edit().putString(KEY_STATS, dayToJson(s).toString()).apply()
   }
 
   private fun JSONObject?.toIntMap(): Map<String, Int> {

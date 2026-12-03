@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { useDetectionSync } from '@/features/detection/useDetectionSync';
+import { useEveningCheckIn } from '@/features/notifications/eveningCheckIn';
 import { useSettings } from '@/features/settings/store';
 import { colors } from '@/theme';
 import { fontAssets } from '@/theme/fonts';
@@ -48,11 +49,21 @@ export default function RootLayout() {
           <Stack.Screen name="pause" options={{ animation: 'fade' }} />
           <Stack.Screen name="unlock" options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="read" options={{ animation: 'fade', contentStyle: { backgroundColor: colors.paper } }} />
+          <Stack.Screen name="swap/[id]" />
+          <Stack.Screen name="reflect" options={{ animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="protection" />
         </Stack.Protected>
         <Stack.Protected guard={!onboardingComplete}>
           <Stack.Screen name="onboarding" />
         </Stack.Protected>
       </Stack>
+      <NotificationBridge />
     </ThemeProvider>
   );
+}
+
+/** Rendered after the navigator so notification taps can navigate safely. */
+function NotificationBridge() {
+  useEveningCheckIn();
+  return null;
 }

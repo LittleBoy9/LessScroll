@@ -192,8 +192,8 @@ function ProtectionChip({ enabled }: { enabled: boolean | null }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={on ? 'Protection is on' : 'Protection is off. Open the Detection lab'}
-      onPress={() => (__DEV__ ? router.push('/detection-lab') : undefined)}
+      accessibilityLabel={on ? 'Protection is on. Open protection check' : 'Protection is off. Open protection check'}
+      onPress={() => router.push('/protection')}
       style={[styles.chip, { backgroundColor: on ? colors.mintSoft : colors.emberSoft }]}>
       <Icon name={on ? 'shieldCheck' : 'shield'} size={16} color={on ? 'mintText' : 'ember'} />
       <Text variant="label" color={on ? 'mintText' : 'ember'} style={styles.chipText}>

@@ -11,6 +11,10 @@ export type TodayStats = {
   extra: number;
   /** Unlocks used today. */
   unlocks: number;
+  /** Times the pause card was shown today. */
+  pauses: number;
+  /** Reels per hour of the day (24 entries). */
+  reelsByHour: number[];
 };
 
 export type ReelGuardConfig = {
@@ -21,8 +25,12 @@ export type ReelGuardConfig = {
   counterEnabled: boolean;
   /** Open the pause card when today's allowance is used up. */
   pauseEnabled: boolean;
-  /** Deep link for the pause card; the native side adds `?package=`. */
+  /** Deep link for the pause card; the native side adds `?package=` and `&reason=limit|quiet`. */
   pauseUrl: string;
+  /** Minutes after midnight; `start > end` wraps past midnight. Short videos are paused inside these. */
+  quietHours: { start: number; end: number }[];
+  /** Show "N left" on the counter near the end of the allowance. */
+  headsUp: boolean;
 };
 
 export type ReelGuardEvents = {
@@ -40,6 +48,8 @@ declare class ReelGuardNativeModule extends NativeModule<ReelGuardEvents> {
   isIgnoringBatteryOptimizations(): boolean;
   setConfig(json: string): void;
   getToday(): TodayStats;
+  /** Up to 60 recent days keyed by date (yyyy-MM-dd), including today. */
+  getHistory(): Record<string, TodayStats>;
   resetToday(): void;
   grantExtra(amount: number): TodayStats;
   /** Reopens the app. With `leaveFeed`, presses Back once inside it to step out of Reels/Shorts. */

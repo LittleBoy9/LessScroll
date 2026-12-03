@@ -13,7 +13,7 @@ import {
   unlockWaitSeconds,
 } from '@/features/pause/policy';
 import { localDate, usePauseLog } from '@/features/pause/store';
-import { useSettings } from '@/features/settings/store';
+import { effectiveUnlocks, useSettings } from '@/features/settings/store';
 import { colors, spacing } from '@/theme';
 
 /** The escalated unlock: a wait that grows each time, and (from the second one) a reason. */
@@ -21,7 +21,7 @@ export default function UnlockScreen() {
   const { package: packageName } = useLocalSearchParams<{ package?: string }>();
   const app = appByPackage(packageName);
   const stats = useTodayStats();
-  const maxUnlocks = useSettings((s) => s.extraUnlocksPerDay);
+  const maxUnlocks = useSettings(effectiveUnlocks);
   const countsMinutes = useSettings((s) => s.budgetUnit === 'minutes');
   const logUnlock = usePauseLog((s) => s.logUnlock);
   const earlierReason = usePauseLog(

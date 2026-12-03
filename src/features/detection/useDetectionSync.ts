@@ -1,11 +1,15 @@
 import { setReelGuardConfig } from '@modules/reel-guard';
 import * as Linking from 'expo-linking';
 import { useEffect } from 'react';
+import { AppState } from 'react-native';
 
 import { trackedAppCatalog } from '@/features/apps/catalog';
-import { useSettings } from '@/features/settings/store';
+import { currentBudget, useSettings } from '@/features/settings/store';
 
 import { detectionRules } from './rules';
+
+const BEDTIME = { start: 23 * 60, end: 7 * 60 };
+const MORNINGS = { start: 5 * 60, end: 9 * 60 };
 
 /**
  * Keeps the native counter's config in step with the person's settings.
@@ -13,9 +17,22 @@ import { detectionRules } from './rules';
  */
 export function useDetectionSync() {
   const budgetUnit = useSettings((s) => s.budgetUnit);
-  const budget = useSettings((s) => (s.budgetUnit === 'reels' ? s.reelBudget : s.minuteBudget));
+  const budget = useSettings(currentBudget);
   const trackedApps = useSettings((s) => s.trackedApps);
   const onboardingComplete = useSettings((s) => s.onboardingComplete);
+  const bedtime = useSettings((s) => s.quietHours.bedtime);
+  const mornings = useSettings((s) => s.quietHours.mornings);
+  const headsUp = useSettings((s) => s.headsUp);
+  const applyPendingBudget = useSettings((s) => s.applyPendingBudget);
+
+  // A raised budget takes effect after its wait; check on launch and whenever the app returns.
+  useEffect(() => {
+    applyPendingBudget();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') applyPendingBudget();
+    });
+    return () => sub.remove();
+  }, [applyPendingBudget]);
 
   useEffect(() => {
     const rules = Object.fromEntries(
@@ -31,6 +48,8 @@ export function useDetectionSync() {
       // Don't interrupt anyone before they've finished setting up.
       pauseEnabled: onboardingComplete,
       pauseUrl: Linking.createURL('pause'),
+      quietHours: [...(bedtime ? [BEDTIME] : []), ...(mornings ? [MORNINGS] : [])],
+      headsUp,
     });
-  }, [budget, budgetUnit, trackedApps, onboardingComplete]);
+  }, [budget, budgetUnit, trackedApps, onboardingComplete, bedtime, mornings, headsUp]);
 }

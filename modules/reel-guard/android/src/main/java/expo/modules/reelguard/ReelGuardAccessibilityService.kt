@@ -226,11 +226,17 @@ class ReelGuardAccessibilityService : AccessibilityService() {
 
   private fun enforceLimit(pkg: String, stats: DayStats, now: Long) {
     val config = ReelGuardStore.config(this)
-    if (!config.pauseEnabled || activePackage != pkg || !stats.overLimit(config)) return
+    if (!config.pauseEnabled || activePackage != pkg) return
+    val quiet = config.isQuietNow()
+    if (!quiet && !stats.overLimit(config)) return
     if (now - lastPauseAt < PAUSE_DEBOUNCE_MS) return
     val url = config.pauseUrl ?: return
     lastPauseAt = now
-    val uri = Uri.parse(url).buildUpon().appendQueryParameter("package", pkg).build()
+    ReelGuardStore.addPause(this)
+    val uri = Uri.parse(url).buildUpon()
+      .appendQueryParameter("package", pkg)
+      .appendQueryParameter("reason", if (quiet) "quiet" else "limit")
+      .build()
     val intent = Intent(Intent.ACTION_VIEW, uri).apply {
       setPackage(packageName)
       addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -251,8 +257,12 @@ class ReelGuardAccessibilityService : AccessibilityService() {
     }
     val used = stats.used(config)
     val allowance = stats.allowance(config).coerceAtLeast(1)
-    val text = if (config.countsMinutes) "$used of $allowance min" else "Reel $used of $allowance"
-    overlay?.show(text, used.toFloat() / allowance, used >= allowance)
+    val base = if (config.countsMinutes) "$used of $allowance min" else "Reel $used of $allowance"
+    val left = allowance - used
+    // Heads-up in the last fifth of the allowance, so the stop doesn't come as a surprise.
+    val nearEnd = config.headsUp && left in 1..maxOf(1, allowance / 5)
+    val text = if (nearEnd) "$base · $left left" else base
+    overlay?.show(text, used.toFloat() / allowance, used >= allowance || nearEnd)
   }
 
   // Development: report the view IDs on screen so detection rules can be tuned on a real phone.

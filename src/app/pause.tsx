@@ -8,7 +8,7 @@ import { useTodayStats } from '@/features/detection/useToday';
 import { UNLOCK_AMOUNT, unlockWaitSeconds } from '@/features/pause/policy';
 import { useReading } from '@/features/reading/store';
 import { goalCatalog } from '@/features/settings/goals';
-import { useSettings } from '@/features/settings/store';
+import { effectiveUnlocks, useSettings } from '@/features/settings/store';
 import { colors, radii, spacing, type ColorToken } from '@/theme';
 
 /**
@@ -17,7 +17,8 @@ import { colors, radii, spacing, type ColorToken } from '@/theme';
  * smallest, and costs a wait.
  */
 export default function PauseScreen() {
-  const { package: packageName } = useLocalSearchParams<{ package?: string }>();
+  const { package: packageName, reason } = useLocalSearchParams<{ package?: string; reason?: string }>();
+  const quiet = reason === 'quiet';
   const app = appByPackage(packageName);
   const stats = useTodayStats();
   const settings = useSettings();
@@ -27,7 +28,8 @@ export default function PauseScreen() {
   const used = stats ? (countsMinutes ? Math.floor(stats.shortVideoMs / 60000) : stats.reels) : 0;
   const minutes = Math.round((stats?.shortVideoMs ?? 0) / 60000);
   const unlocksUsed = stats?.unlocks ?? 0;
-  const unlocksLeft = Math.max(0, settings.extraUnlocksPerDay - unlocksUsed);
+  // Unlocks add to the budget; they can't lift quiet hours.
+  const unlocksLeft = quiet ? 0 : Math.max(0, effectiveUnlocks(settings) - unlocksUsed);
   const topGoal = goalCatalog.find((g) => settings.goals.includes(g.id));
   const feed = app ? `${app.shortName} ${app.feedName}` : 'Short videos';
 
@@ -41,16 +43,15 @@ export default function PauseScreen() {
       <View style={styles.kicker}>
         <View style={styles.dot} />
         <Text variant="label" color="textMuted">
-          {feed} paused for today
+          {quiet ? `Quiet hours · ${feed} paused` : `${feed} paused for today`}
         </Text>
       </View>
 
       <Text variant="display" style={styles.headline} accessibilityRole="header">
-        {"That's "}
-        {used}
-        {countsMinutes ? ' min' : ''}.{'\n'}
+        {quiet ? 'Quiet hours.' : `That's ${used}${countsMinutes ? ' min' : ''}.`}
+        {'\n'}
         <Text variant="display" color="ember" style={styles.headline}>
-          Nice stop.
+          {quiet ? 'Rest well.' : 'Nice stop.'}
         </Text>
       </Text>
 
@@ -93,8 +94,8 @@ export default function PauseScreen() {
       </Pressable>
 
       <View style={styles.swaps}>
-        <SwapTile icon="fitness" tint="butter" title="2-min stretch" subtitle="Neck and shoulders" />
-        <SwapTile icon="message" tint="rose" title="Text someone" subtitle="Who'd like to hear from you?" />
+        <SwapTile swapId="stretch" icon="fitness" tint="butter" title="2-min stretch" subtitle="Neck and shoulders" />
+        <SwapTile swapId="text" icon="message" tint="rose" title="Text someone" subtitle="Who'd like to hear from you?" />
       </View>
 
       <View style={styles.actions}>
@@ -120,7 +121,9 @@ export default function PauseScreen() {
           />
         ) : (
           <Text variant="caption" color="textMuted" align="center" style={styles.noUnlocks}>
-            No extra unlocks left today. Back tomorrow at midnight.
+            {quiet
+              ? 'Short videos come back when your quiet hours end. Change them in Rules.'
+              : 'No extra unlocks left today. Back tomorrow at midnight.'}
           </Text>
         )}
       </View>
@@ -129,11 +132,13 @@ export default function PauseScreen() {
 }
 
 function SwapTile({
+  swapId,
   icon,
   tint,
   title,
   subtitle,
 }: {
+  swapId: string;
   icon: IconName;
   tint: ColorToken;
   title: string;
@@ -143,7 +148,7 @@ function SwapTile({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${title}. ${subtitle}`}
-      onPress={() => router.replace('/instead')}
+      onPress={() => router.push({ pathname: '/swap/[id]', params: { id: swapId } })}
       style={({ pressed }) => [styles.swap, pressed && styles.pressed]}>
       <Icon name={icon} color={tint} />
       <View>

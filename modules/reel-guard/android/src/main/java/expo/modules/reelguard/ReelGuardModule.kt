@@ -42,6 +42,9 @@ class ReelGuardModule : Module() {
 
     Function("getToday") { ReelGuardStore.stats(context).toMap() }
 
+    /** Recent days (up to 60) keyed by date, including today. */
+    Function("getHistory") { ReelGuardStore.history(context) }
+
     Function("resetToday") { ReelGuardStore.resetToday(context) }
 
     /** Adds extra reels (or minutes) to today's allowance after an unlock. */
