@@ -104,7 +104,8 @@ export default function TodayScreen() {
 
       <BookCard />
 
-      {__DEV__ ? (
+      {/* Dev tools need the native module, so they're hidden in the web preview. */}
+      {__DEV__ && process.env.EXPO_OS !== 'web' ? (
         <View style={styles.dev}>
           <Text variant="overline" color="textMuted">
             Development

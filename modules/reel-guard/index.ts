@@ -57,9 +57,11 @@ declare class ReelGuardNativeModule extends NativeModule<ReelGuardEvents> {
   setDebugCapture(enabled: boolean): void;
 }
 
+export type ReelGuardModule = ReelGuardNativeModule;
+
 /**
- * The Android detection module. `null` in Expo Go, on web and on iOS, where the
- * native code isn't available; callers must handle that.
+ * The Android detection module. `null` in Expo Go and on iOS, where the native
+ * code isn't available; callers must handle that. Web uses demo data (index.web.ts).
  */
 export const ReelGuard = requireOptionalNativeModule<ReelGuardNativeModule>('ReelGuard');
 

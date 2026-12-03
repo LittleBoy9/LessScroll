@@ -1,6 +1,32 @@
 {
   "name": "lessscroll",
   "version": "1.0.0",
+  "description": "Open-source Android app that blocks Instagram Reels and YouTube Shorts while keeping DMs working: a daily reel budget, a calm pause card, and reading instead of doomscrolling.",
+  "keywords": [
+    "reels-blocker",
+    "block-instagram-reels",
+    "youtube-shorts-blocker",
+    "shorts-blocker",
+    "doomscrolling",
+    "digital-wellbeing",
+    "screen-time",
+    "app-blocker",
+    "android",
+    "accessibility-service",
+    "expo",
+    "react-native",
+    "kotlin"
+  ],
+  "homepage": "https://github.com/LittleBoy9/LessScroll#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LittleBoy9/LessScroll.git"
+  },
+  "bugs": {
+    "url": "https://github.com/LittleBoy9/LessScroll/issues"
+  },
+  "license": "MIT",
+  "author": "Sounak (https://github.com/LittleBoy9)",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/bricolage-grotesque": "^0.4.1",

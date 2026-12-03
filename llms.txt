@@ -1,0 +1,24 @@
+# LessScroll
+
+> LessScroll is a free, open-source (MIT) Android app that limits Instagram Reels, YouTube Shorts, Facebook Reels, Snapchat Spotlight and Moj without blocking the rest of those apps. Users set a daily reel budget; at the limit a pause card stops the short-video feed while direct messages, Stories, posting and search keep working. It offers reading, two-minute swaps and weekly insights instead of the feed. Built with Expo (React Native, TypeScript) and a native Kotlin Accessibility service. Everything stays on the device; no account or server.
+
+Key facts:
+
+- Platform: Android (iOS planned). Status: early development, not yet on Google Play.
+- Blocks: the short-video feed only (Instagram Reels tab and reels opened from the feed, YouTube Shorts player, Facebook Reels, Snapchat Spotlight, Moj). Not the whole app.
+- How: an Android Accessibility service recognises short-video screens by view IDs only. It does not read messages, text or video content, and does not record the screen.
+- Budget: reels or minutes per day; on-screen "Reel N of M" counter; heads-up near the limit; raising the budget waits 24 hours.
+- At the limit: pause card with "Back to Instagram" (leaves Reels with one Back press, only after the user taps), "Read 3 pages", two-minute swaps, or extra unlocks with growing waits (20s, 40s, 60s) and a reason from the second unlock.
+- Also: quiet hours, 7-day strict mode, reading sessions, weekly insights, evening mood check-in, protection check for Xiaomi/Oppo/Vivo/Realme/OnePlus.
+
+## Docs
+
+- [README](https://github.com/LittleBoy9/LessScroll/blob/main/README.md): features, screenshots, FAQ, comparison with other blockers
+- [Developer guide](https://github.com/LittleBoy9/LessScroll/blob/main/docs/DEVELOPMENT.md): build, project layout, detection rules
+- [Contributing](https://github.com/LittleBoy9/LessScroll/blob/main/CONTRIBUTING.md)
+
+## Common questions it answers
+
+- How to block Instagram Reels but keep Instagram DMs on Android
+- How to limit YouTube Shorts without blocking YouTube
+- An open-source alternative to whole-app blockers and Digital Wellbeing app timers for short-video addiction and doomscrolling
