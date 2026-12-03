@@ -107,6 +107,9 @@ object ReelGuardStore {
 
   @Volatile var serviceConnected = false
 
+  /** Set by the running service so it can narrow which apps it watches when settings change. */
+  @Volatile var onConfigChanged: (() -> Unit)? = null
+
   /** Set when the person taps "Back to <app>" on the pause card: leave its feed once, then stop. */
   @Volatile private var pendingExitPackage: String? = null
   @Volatile private var pendingExitUntil = 0L
@@ -154,6 +157,7 @@ object ReelGuardStore {
   fun saveConfig(context: Context, json: String) {
     prefs(context).edit().putString(KEY_CONFIG, json).apply()
     cachedConfig = parseConfig(json)
+    onConfigChanged?.invoke()
   }
 
   private fun parseConfig(json: String?): ReelGuardConfig {

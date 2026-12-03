@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Window changes tell us which app is in front; scroll events count reels.
+  Only the short-video apps LessScroll supports are watched. Every other app,
+  including banking and payment apps, is invisible to this service. The service
+  narrows this list further at runtime to the apps the person has switched on.
   View IDs (not text) are used to recognise short-video screens.
 -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
@@ -9,4 +11,5 @@
   android:accessibilityFlags="flagReportViewIds|flagIncludeNotImportantViews"
   android:canRetrieveWindowContent="true"
   android:description="@string/reel_guard_service_description"
-  android:notificationTimeout="150" />
+  android:notificationTimeout="150"
+  android:packageNames="com.instagram.android,com.google.android.youtube,com.facebook.katana,com.snapchat.android,in.mohalla.video" />

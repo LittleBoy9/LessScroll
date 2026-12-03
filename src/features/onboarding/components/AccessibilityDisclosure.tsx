@@ -11,10 +11,11 @@ type AccessibilityDisclosureProps = {
 };
 
 const notices = [
-  'Which app is open, and whether it is a short-video screen',
-  'When you swipe to the next reel',
+  'Only inside Instagram, YouTube, Facebook, Snapchat and Moj',
+  'Whether a Reels or Shorts screen is open, and when you swipe to the next one',
 ];
 const nevers = [
+  'Look at banking, payment or any other app',
   "Read your messages, passwords or what's in a video",
   'Record, store or upload your screen',
   'Tap or type anything for you',
