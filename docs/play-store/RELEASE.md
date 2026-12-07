@@ -39,6 +39,14 @@ Google only lets tools upload to an app after its first build has been uploaded 
 
    EAS builds, bumps the version code, and uploads to the internal track as a draft (`eas.json` → `submit.production`). Remove `"releaseStatus": "draft"` once the app has had its first release rolled out, so later uploads go live to testers automatically.
 
+## "Update available" banner
+
+The app uses Google Play's In-App Updates API (`modules/app-updates`). When Play has a newer version code than the one installed, a banner appears on top of the tab bar: **Update** downloads in the background, then **Restart** installs it. If an update has been out for 14+ days, Google's full-screen update screen is used instead.
+
+- It only works for copies installed **from Google Play** (internal testing counts). Sideloaded APKs and dev builds never show it.
+- To test: install from the internal-testing link, then upload a build with a higher version code (`--profile production` bumps it). Open the Play Store app once so it notices the update, then reopen LessScroll.
+- Play can take a few hours to offer a new version to everyone. Nothing to configure: publishing a new release is enough.
+
 ## Before production
 
 New personal developer accounts must run a **closed test with at least 12 testers for 14 days** before Google allows a production release. Internal testing has no such wait.

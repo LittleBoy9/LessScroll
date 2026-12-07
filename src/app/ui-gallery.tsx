@@ -15,6 +15,7 @@ import {
   Switch,
   Text,
 } from '@/components/ui';
+import { UpdateBannerView } from '@/features/updates/UpdateBanner';
 import { spacing } from '@/theme';
 
 /** Dev-only reference of every shared component, linked from Today in development builds. */
@@ -121,6 +122,14 @@ export default function UiGalleryScreen() {
         </Card>
       </Section>
 
+      <Section title="Update banner">
+        <View style={styles.banners}>
+          <UpdateBannerView phase="available" progress={null} />
+          <UpdateBannerView phase="downloading" progress={0.42} />
+          <UpdateBannerView phase="downloaded" progress={1} />
+        </View>
+      </Section>
+
       <Section title="Icons">
         <View style={styles.wrap}>
           {iconNames.map((name) => (
@@ -184,6 +193,10 @@ const styles = StyleSheet.create({
   },
   start: {
     alignSelf: 'flex-start',
+  },
+  banners: {
+    marginHorizontal: -spacing.sm,
+    gap: spacing.xxs,
   },
   iconCell: {
     width: 76,
