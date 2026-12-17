@@ -68,12 +68,10 @@ export const fonts = {
   display: 'BricolageGrotesque_800ExtraBold',
   displayBold: 'BricolageGrotesque_700Bold',
   body: 'PlusJakartaSans_400Regular',
-  bodyMedium: 'PlusJakartaSans_500Medium',
   bodySemibold: 'PlusJakartaSans_600SemiBold',
   bodyBold: 'PlusJakartaSans_700Bold',
   reading: 'Literata_400Regular',
   readingMedium: 'Literata_500Medium',
-  readingItalic: 'Literata_400Regular_Italic',
 } as const;
 
 export const typography = {
