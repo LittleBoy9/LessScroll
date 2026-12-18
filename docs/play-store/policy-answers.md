@@ -10,6 +10,10 @@ Answers for Play Console → Policy → App content. They match what the code do
 
 No, the app does not contain ads.
 
+## Advertising ID
+
+**No**, the app does not use the advertising ID. No dependency declares `com.google.android.gms.permission.AD_ID` (no ads, analytics or Firebase measurement). If one is ever added, this answer must change.
+
 ## App access
 
 All functionality is available without special access (no login). Add this note for reviewers:
@@ -22,11 +26,23 @@ Questionnaire category: **Utility, productivity, communication or other**. Answe
 
 ## Target audience and content
 
-Age groups: **18 and over** (simplest; avoids the Families policy). The app is not designed for children.
+Age groups: **13–15, 16–17 and 18 and over** (target age 13+). Nothing for under-13s, so the Families policy does not apply. The app is not designed for children.
 
 ## News app
 
 No.
+
+## Health apps
+
+Tick only **Stress management, relaxation, mental acuity** (box breathing and the evening mood check-in). Nothing medical.
+
+## Financial features
+
+None.
+
+## Trader status (EU Digital Services Act)
+
+**Not a trader**: a free personal app with no ads, purchases or business behind it. Revisit if the app ever earns money.
 
 ## Data safety
 
@@ -49,6 +65,7 @@ Play Console → App content → **Accessibility API** (appears after you upload
 
   > LessScroll limits short-video feeds (Instagram Reels, YouTube Shorts, Facebook Reels, Snapchat Spotlight, Moj) without blocking the rest of those apps. The AccessibilityService is restricted to those apps' packages. It reads view IDs to recognise when a short-video screen is open, counts each swipe to a new video against the user's daily budget, shows a small on-screen counter, and opens LessScroll's pause screen when the budget is used up. The only action taken in another app is a single Back press to leave the short-video screen, performed only after the user taps "Back to <app>" on the pause screen. The service does not read text, messages or passwords, does not record the screen, and sends no data off the device. Users see a prominent in-app disclosure and must agree before being sent to Accessibility settings.
 
+- **Submitted:** App functionality (not an accessibility tool); sensitive data collected: No; video uploaded as an unlisted YouTube link (2026-12-18).
 - **Video** (required; upload to YouTube as Unlisted and paste the link). Record the phone screen, 1–2 minutes:
   1. Open LessScroll on a fresh install and go through onboarding to the Permissions step.
   2. Tap **Allow** next to Accessibility. Show the full disclosure sheet; scroll slowly so all text is readable.
