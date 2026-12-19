@@ -1,4 +1,0 @@
-expo.modules.reelguard
-string reel_guard_service_description
-string reel_guard_service_label
-xml reel_guard_accessibility_config

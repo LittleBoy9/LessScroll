@@ -44,3 +44,6 @@ example
 
 # Google Play service account key (never commit)
 secrets/
+
+# Gradle output of local Expo modules
+modules/*/android/build/

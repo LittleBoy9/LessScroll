@@ -1,3 +1,0 @@
-int string reel_guard_service_description 0x0
-int string reel_guard_service_label 0x0
-int xml reel_guard_accessibility_config 0x0
