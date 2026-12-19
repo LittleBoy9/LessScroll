@@ -27,6 +27,14 @@ class ReelGuardModule : Module() {
     OnStartObserving { ReelGuardStore.addListener(listener) }
     OnStopObserving { ReelGuardStore.removeListener(listener) }
 
+    // While LessScroll is in front nothing is counted and the counter stays hidden.
+    OnActivityEntersForeground {
+      ReelGuardStore.appInForeground = true
+      ReelGuardStore.onAppForeground?.invoke()
+    }
+    OnActivityEntersBackground { ReelGuardStore.appInForeground = false }
+    OnActivityDestroys { ReelGuardStore.appInForeground = false }
+
     Function("isAccessibilityServiceEnabled") { isServiceEnabled() }
 
     Function("isServiceRunning") { ReelGuardStore.serviceConnected }
@@ -49,6 +57,20 @@ class ReelGuardModule : Module() {
 
     /** Adds extra reels (or minutes) to today's allowance after an unlock. */
     Function("grantExtra") { amount: Int -> ReelGuardStore.grantExtra(context, amount).toMap() }
+
+    /** Adds extra minutes for one app that is limited as a whole. */
+    Function("grantAppExtra") { pkg: String, minutes: Int ->
+      ReelGuardStore.grantAppExtra(context, pkg, minutes).toMap()
+    }
+
+    /** Goes to the home screen, used when an app's whole-app time is up. */
+    Function("goHome") {
+      val intent = Intent(Intent.ACTION_MAIN).apply {
+        addCategory(Intent.CATEGORY_HOME)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      }
+      context.startActivity(intent)
+    }
 
     /** Brings the app back to the front and, with `leaveFeed`, steps out of its short-video screen. */
     Function("returnToApp") { pkg: String, leaveFeed: Boolean ->

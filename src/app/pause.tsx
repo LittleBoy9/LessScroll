@@ -5,11 +5,29 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Button, Card, Icon, Screen, Text, type IconName } from '@/components/ui';
 import { appByPackage } from '@/features/apps/catalog';
 import { useTodayStats } from '@/features/detection/useToday';
-import { UNLOCK_AMOUNT, unlockWaitSeconds } from '@/features/pause/policy';
+import { unlockWaitSeconds } from '@/features/pause/policy';
 import { useReading } from '@/features/reading/store';
 import { goalCatalog } from '@/features/settings/goals';
-import { effectiveUnlocks, useSettings } from '@/features/settings/store';
+import { effectiveUnlocks, useSettings, type Settings } from '@/features/settings/store';
 import { colors, radii, spacing } from '@/theme';
+
+/** When the quiet hours in force now end, e.g. "7 am". */
+function quietEnds(quietHours: Settings['quietHours'], now = new Date()): string | null {
+  const minute = now.getHours() * 60 + now.getMinutes();
+  const windows = [
+    ...(quietHours.bedtime ? [{ start: 23 * 60, end: 7 * 60 }] : []),
+    ...(quietHours.mornings ? [{ start: 5 * 60, end: 9 * 60 }] : []),
+  ];
+  const inside = (w: { start: number; end: number }) =>
+    w.start <= w.end ? minute >= w.start && minute < w.end : minute >= w.start || minute < w.end;
+  const active = windows.filter(inside);
+  if (active.length === 0) return null;
+  // Overlapping windows (bedtime then slow mornings) end at the later time.
+  const end = Math.max(...active.map((w) => (w.end < minute ? w.end + 24 * 60 : w.end))) % (24 * 60);
+  const h = Math.floor(end / 60);
+  // Non-breaking space keeps "9 am" together when the headline wraps.
+  return `${h % 12 || 12}\u00a0${h < 12 ? 'am' : 'pm'}`;
+}
 
 /**
  * Opened by the native counter (deep link `pause?package=…`) when today's
@@ -19,6 +37,8 @@ import { colors, radii, spacing } from '@/theme';
 export default function PauseScreen() {
   const { package: packageName, reason } = useLocalSearchParams<{ package?: string; reason?: string }>();
   const quiet = reason === 'quiet';
+  // The whole app (not just its short videos) has used its minutes for today.
+  const wholeApp = reason === 'app';
   const app = appByPackage(packageName);
   const stats = useTodayStats();
   const settings = useSettings();
@@ -32,23 +52,38 @@ export default function PauseScreen() {
   const unlocksLeft = quiet ? 0 : Math.max(0, effectiveUnlocks(settings) - unlocksUsed);
   const topGoal = goalCatalog.find((g) => settings.goals.includes(g.id));
   const feed = app ? `${app.shortName} ${app.feedName}` : 'Short videos';
+  const appName = app?.shortName ?? 'This app';
+  const appMinutes = packageName ? Math.floor((stats?.appMsByPackage?.[packageName] ?? 0) / 60000) : 0;
+  const quietUntil = quiet ? quietEnds(settings.quietHours) : null;
 
   const leave = () => {
     router.replace('/');
-    if (packageName) ReelGuard?.returnToApp(packageName, true);
+    if (wholeApp) ReelGuard?.goHome();
+    else if (packageName) ReelGuard?.returnToApp(packageName, true);
   };
+
+  let kicker = `${feed} paused for today`;
+  if (quiet) kicker = `Quiet hours · ${wholeApp ? appName : feed} paused`;
+  else if (wholeApp) kicker = `${appName} time is up for today`;
+
+  let headline = `That's ${used}${countsMinutes ? ' min' : ''}.`;
+  if (quiet) headline = quietUntil ? `Quiet until ${quietUntil}.` : 'Quiet hours.';
+  else if (wholeApp) headline = `That's ${appMinutes} min of ${appName}.`;
+
+  let leaveLabel = app ? `Back to ${app.shortName}` : 'Back to Today';
+  if (wholeApp) leaveLabel = `Close ${appName}`;
 
   return (
     <Screen scroll edges={['top', 'bottom']}>
       <View style={styles.kicker}>
         <View style={styles.dot} />
         <Text variant="label" color="textMuted">
-          {quiet ? `Quiet hours · ${feed} paused` : `${feed} paused for today`}
+          {kicker}
         </Text>
       </View>
 
       <Text variant="display" style={styles.headline} accessibilityRole="header">
-        {quiet ? 'Quiet hours.' : `That's ${used}${countsMinutes ? ' min' : ''}.`}
+        {headline}
         {'\n'}
         <Text variant="display" color="mintText" style={styles.headline}>
           {quiet ? 'Rest well.' : 'Nice stop.'}
@@ -99,30 +134,27 @@ export default function PauseScreen() {
       </View>
 
       <View style={styles.actions}>
-        <Button
-          label={app ? `Back to ${app.shortName}` : 'Back to Today'}
-          icon="message"
-          iconPosition="start"
-          onPress={leave}
-        />
-        {app ? (
+        <Button label={leaveLabel} icon={wholeApp ? undefined : 'message'} iconPosition="start" onPress={leave} />
+        {app && !wholeApp ? (
           <Text variant="caption" color="textMuted" align="center">
             {`Opens ${app.shortName} outside ${app.feedName}. Chats and posts still work.`}
           </Text>
         ) : null}
         {unlocksLeft > 0 ? (
           <Button
-            label={`${UNLOCK_AMOUNT} more ${countsMinutes ? 'minutes' : 'reels'} · ${unlockWaitSeconds(unlocksUsed)} second wait`}
+            label={`${wholeApp || countsMinutes ? 'More minutes' : 'More reels'} · from ${unlockWaitSeconds(unlocksUsed)} second wait`}
             variant="ghost"
             size="md"
             icon="lock"
             iconPosition="start"
-            onPress={() => router.push({ pathname: '/unlock', params: { package: packageName ?? '' } })}
+            onPress={() =>
+              router.push({ pathname: '/unlock', params: { package: packageName ?? '', mode: wholeApp ? 'app' : 'reels' } })
+            }
           />
         ) : (
           <Text variant="caption" color="textMuted" align="center" style={styles.noUnlocks}>
             {quiet
-              ? 'Short videos come back when your quiet hours end. Change them in Rules.'
+              ? `${wholeApp ? appName : 'Short videos'} come${wholeApp ? 's' : ''} back when quiet hours end${quietUntil ? ` at ${quietUntil}` : ''}. Change them in Rules.`
               : 'No extra unlocks left today. Back tomorrow at midnight.'}
           </Text>
         )}

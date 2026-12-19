@@ -4,6 +4,9 @@
   including banking and payment apps, is invisible to this service. The service
   narrows this list further at runtime to the apps the person has switched on.
   View IDs (not text) are used to recognise short-video screens.
+  notificationTimeout is 0 because apps like YouTube fire several scroll events
+  per swipe at once; with a merge window only the last (unnamed) one arrives and
+  the swipe on the Shorts list is lost.
 -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
   android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeViewScrolled"
@@ -11,5 +14,5 @@
   android:accessibilityFlags="flagReportViewIds|flagIncludeNotImportantViews"
   android:canRetrieveWindowContent="true"
   android:description="@string/reel_guard_service_description"
-  android:notificationTimeout="150"
+  android:notificationTimeout="0"
   android:packageNames="com.instagram.android,com.google.android.youtube,com.facebook.katana,com.snapchat.android,in.mohalla.video" />

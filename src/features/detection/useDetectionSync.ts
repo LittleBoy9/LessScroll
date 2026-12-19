@@ -19,6 +19,8 @@ export function useDetectionSync() {
   const budgetUnit = useSettings((s) => s.budgetUnit);
   const budget = useSettings(currentBudget);
   const trackedApps = useSettings((s) => s.trackedApps);
+  const appModes = useSettings((s) => s.appModes);
+  const appMinutes = useSettings((s) => s.appMinutes);
   const onboardingComplete = useSettings((s) => s.onboardingComplete);
   const bedtime = useSettings((s) => s.quietHours.bedtime);
   const mornings = useSettings((s) => s.quietHours.mornings);
@@ -35,10 +37,16 @@ export function useDetectionSync() {
   }, [applyPendingBudget]);
 
   useEffect(() => {
+    const on = trackedAppCatalog.filter((app) => trackedApps[app.id]);
     const rules = Object.fromEntries(
-      trackedAppCatalog
-        .filter((app) => trackedApps[app.id])
+      on
+        .filter((app) => appModes[app.id] !== 'app')
         .map((app) => [app.androidPackage, detectionRules[app.id]]),
+    );
+    const appLimits = Object.fromEntries(
+      on
+        .filter((app) => appModes[app.id] === 'app')
+        .map((app) => [app.androidPackage, appMinutes[app.id]]),
     );
     setReelGuardConfig({
       budget,
@@ -50,6 +58,17 @@ export function useDetectionSync() {
       pauseUrl: Linking.createURL('pause'),
       quietHours: [...(bedtime ? [BEDTIME] : []), ...(mornings ? [MORNINGS] : [])],
       headsUp,
+      appLimits,
     });
-  }, [budget, budgetUnit, trackedApps, onboardingComplete, bedtime, mornings, headsUp]);
+  }, [
+    budget,
+    budgetUnit,
+    trackedApps,
+    appModes,
+    appMinutes,
+    onboardingComplete,
+    bedtime,
+    mornings,
+    headsUp,
+  ]);
 }

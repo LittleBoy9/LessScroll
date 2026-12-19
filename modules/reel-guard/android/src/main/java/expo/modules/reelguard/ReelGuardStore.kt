@@ -21,6 +21,8 @@ data class QuietWindow(val start: Int, val end: Int) {
 /**
  * @param rules package name -> view ID names that mark a short-video screen
  * (or its scrolling pager). The special value "*" means the whole app is a feed.
+ * @param appLimits package name -> daily minutes for apps limited as a whole
+ * (every screen, DMs included). These apps aren't counted by reels.
  * @param pauseUrl deep link opened when the limit is reached, e.g. "lessscroll://pause".
  * @param quietHours times when short videos are paused regardless of the budget.
  * @param headsUp show "N left" on the counter when the allowance is nearly used.
@@ -34,9 +36,12 @@ data class ReelGuardConfig(
   val pauseUrl: String?,
   val quietHours: List<QuietWindow>,
   val headsUp: Boolean,
+  val appLimits: Map<String, Int>,
 ) {
-  val packages: Set<String> get() = rules.keys
+  val packages: Set<String> get() = rules.keys + appLimits.keys
   val countsMinutes: Boolean get() = unit == "minutes"
+
+  fun isWholeApp(pkg: String): Boolean = pkg in appLimits
 
   fun isQuietNow(): Boolean {
     if (quietHours.isEmpty()) return false
@@ -60,6 +65,10 @@ data class DayStats(
   val pauses: Int,
   /** Reels per hour of the day, 24 entries. */
   val reelsByHour: List<Int>,
+  /** Time in apps limited as a whole, by package. Kept apart from short-video time. */
+  val appMsByPackage: Map<String, Long>,
+  /** Extra minutes granted by unlocks for apps limited as a whole. */
+  val appExtraByPackage: Map<String, Int>,
 ) {
   fun used(config: ReelGuardConfig): Int =
     if (config.countsMinutes) (shortVideoMs / 60_000L).toInt() else reels
@@ -67,6 +76,14 @@ data class DayStats(
   fun allowance(config: ReelGuardConfig): Int = config.budget + extra
 
   fun overLimit(config: ReelGuardConfig): Boolean = used(config) >= allowance(config)
+
+  fun appUsedMinutes(pkg: String): Int = ((appMsByPackage[pkg] ?: 0L) / 60_000L).toInt()
+
+  fun appAllowance(config: ReelGuardConfig, pkg: String): Int =
+    (config.appLimits[pkg] ?: 0) + (appExtraByPackage[pkg] ?: 0)
+
+  fun appOverLimit(config: ReelGuardConfig, pkg: String): Boolean =
+    appUsedMinutes(pkg) >= appAllowance(config, pkg)
 
   fun toMap(): Map<String, Any?> = mapOf(
     "date" to date,
@@ -78,10 +95,13 @@ data class DayStats(
     "unlocks" to unlocks,
     "pauses" to pauses,
     "reelsByHour" to reelsByHour,
+    "appMsByPackage" to appMsByPackage.mapValues { it.value.toDouble() },
+    "appExtraByPackage" to appExtraByPackage,
   )
 
   companion object {
-    fun empty(date: String) = DayStats(date, 0, 0L, emptyMap(), emptyMap(), 0, 0, 0, List(24) { 0 })
+    fun empty(date: String) =
+      DayStats(date, 0, 0L, emptyMap(), emptyMap(), 0, 0, 0, List(24) { 0 }, emptyMap(), emptyMap())
   }
 }
 
@@ -109,6 +129,12 @@ object ReelGuardStore {
 
   /** Set by the running service so it can narrow which apps it watches when settings change. */
   @Volatile var onConfigChanged: (() -> Unit)? = null
+
+  /** True while one of LessScroll's own screens is in front; nothing is counted then. */
+  @Volatile var appInForeground = false
+
+  /** Set by the running service: LessScroll came to the front, so hide the counter. */
+  @Volatile var onAppForeground: (() -> Unit)? = null
 
   /** Set when the person taps "Back to <app>" on the pause card: leave its feed once, then stop. */
   @Volatile private var pendingExitPackage: String? = null
@@ -175,6 +201,7 @@ object ReelGuardStore {
       pauseUrl = o.optString("pauseUrl").takeIf { it.isNotBlank() },
       quietHours = parseQuietHours(o.optJSONArray("quietHours")),
       headsUp = o.optBoolean("headsUp", true),
+      appLimits = o.optJSONObject("appLimits").toIntMap().filterValues { it > 0 },
     )
   }
 
@@ -210,6 +237,8 @@ object ReelGuardStore {
       unlocks = o.optInt("unlocks"),
       pauses = o.optInt("pauses"),
       reelsByHour = List(24) { hours?.optInt(it) ?: 0 },
+      appMsByPackage = o.optJSONObject("appMsBy").toLongMap(),
+      appExtraByPackage = o.optJSONObject("appExtraBy").toIntMap(),
     )
   }
 
@@ -223,6 +252,8 @@ object ReelGuardStore {
     .put("unlocks", s.unlocks)
     .put("pauses", s.pauses)
     .put("byHour", JSONArray(s.reelsByHour))
+    .put("appMsBy", JSONObject(s.appMsByPackage))
+    .put("appExtraBy", JSONObject(s.appExtraByPackage))
 
   /** Today's stats. When the date has changed, yesterday's are moved into history first. */
   @Synchronized
@@ -293,6 +324,14 @@ object ReelGuardStore {
   }
 
   @Synchronized
+  fun addAppTime(context: Context, pkg: String, ms: Long): DayStats {
+    val s = stats(context)
+    val next = s.copy(appMsByPackage = s.appMsByPackage + (pkg to (s.appMsByPackage[pkg] ?: 0L) + ms))
+    saveStats(context, next)
+    return next
+  }
+
+  @Synchronized
   fun addPause(context: Context): DayStats {
     val s = stats(context)
     val next = s.copy(pauses = s.pauses + 1)
@@ -304,6 +343,18 @@ object ReelGuardStore {
   fun grantExtra(context: Context, amount: Int): DayStats {
     val s = stats(context)
     val next = s.copy(extra = s.extra + amount, unlocks = s.unlocks + 1)
+    saveStats(context, next)
+    return next
+  }
+
+  /** Extra minutes for one app limited as a whole. Uses one of the day's unlocks. */
+  @Synchronized
+  fun grantAppExtra(context: Context, pkg: String, minutes: Int): DayStats {
+    val s = stats(context)
+    val next = s.copy(
+      appExtraByPackage = s.appExtraByPackage + (pkg to (s.appExtraByPackage[pkg] ?: 0) + minutes),
+      unlocks = s.unlocks + 1,
+    )
     saveStats(context, next)
     return next
   }

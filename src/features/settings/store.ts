@@ -19,6 +19,14 @@ export const UNLOCK_OPTIONS = [0, 1, 3, 5] as const;
 
 export type PendingBudget = { unit: BudgetUnit; value: number; effectiveAt: number };
 
+/** How an app is limited: only its short-video screen by the daily budget, or the whole app by minutes. */
+export type AppMode = 'reels' | 'app';
+
+export const APP_MINUTES_STEP = 5;
+export const APP_MINUTES_MIN = 5;
+export const APP_MINUTES_MAX = 120;
+export const APP_MINUTES_DEFAULT = 20;
+
 type SettingsState = {
   onboardingComplete: boolean;
   goals: GoalId[];
@@ -28,6 +36,10 @@ type SettingsState = {
   /** A budget increase waiting out its 24 hours. */
   pendingBudget: PendingBudget | null;
   trackedApps: Record<TrackedAppId, boolean>;
+  /** Per app: count only Reels/Shorts, or limit the whole app by minutes. */
+  appModes: Record<TrackedAppId, AppMode>;
+  /** Daily minutes for apps limited as a whole. */
+  appMinutes: Record<TrackedAppId, number>;
   /** The person saw and agreed to the Accessibility disclosure (Play policy requirement). */
   accessibilityDisclosureAccepted: boolean;
   /** How many times a day the pause card can be unlocked for a few more reels. */
@@ -50,6 +62,9 @@ type SettingsActions = {
   /** Applies a pending increase once its time has come. Safe to call often. */
   applyPendingBudget: (now?: number) => void;
   toggleApp: (app: TrackedAppId) => void;
+  setAppMode: (app: TrackedAppId, mode: AppMode) => void;
+  /** Lowering is instant; raising isn't allowed in strict mode. */
+  setAppMinutes: (app: TrackedAppId, minutes: number) => void;
   acceptAccessibilityDisclosure: () => void;
   completeOnboarding: () => void;
   setExtraUnlocksPerDay: (n: number) => void;
@@ -67,6 +82,15 @@ const defaultTrackedApps = Object.fromEntries(
   trackedAppCatalog.map((app) => [app.id, app.defaultOn]),
 ) as Record<TrackedAppId, boolean>;
 
+const defaultAppModes = Object.fromEntries(trackedAppCatalog.map((app) => [app.id, 'reels'])) as Record<
+  TrackedAppId,
+  AppMode
+>;
+
+const defaultAppMinutes = Object.fromEntries(
+  trackedAppCatalog.map((app) => [app.id, APP_MINUTES_DEFAULT]),
+) as Record<TrackedAppId, number>;
+
 const initialState: SettingsState = {
   onboardingComplete: false,
   goals: ['reading', 'sleep'],
@@ -75,6 +99,8 @@ const initialState: SettingsState = {
   minuteBudget: 15,
   pendingBudget: null,
   trackedApps: defaultTrackedApps,
+  appModes: defaultAppModes,
+  appMinutes: defaultAppMinutes,
   accessibilityDisclosureAccepted: false,
   extraUnlocksPerDay: 3,
   strictUntil: null,
@@ -130,6 +156,13 @@ export const useSettings = create<Settings>()(
         set({ [budgetKey(p.unit)]: p.value, pendingBudget: null });
       },
       toggleApp: (app) => set((s) => ({ trackedApps: { ...s.trackedApps, [app]: !s.trackedApps[app] } })),
+      setAppMode: (app, mode) => set((s) => ({ appModes: { ...s.appModes, [app]: mode } })),
+      setAppMinutes: (app, minutes) =>
+        set((s) => {
+          const next = Math.min(APP_MINUTES_MAX, Math.max(APP_MINUTES_MIN, minutes));
+          if (next > s.appMinutes[app] && isStrict(s)) return {};
+          return { appMinutes: { ...s.appMinutes, [app]: next } };
+        }),
       acceptAccessibilityDisclosure: () => set({ accessibilityDisclosureAccepted: true }),
       completeOnboarding: () => set({ onboardingComplete: true }),
       setExtraUnlocksPerDay: (n) => set((s) => (isStrict(s) ? {} : { extraUnlocksPerDay: n })),
@@ -152,6 +185,8 @@ export const useSettings = create<Settings>()(
         minuteBudget: s.minuteBudget,
         pendingBudget: s.pendingBudget,
         trackedApps: s.trackedApps,
+        appModes: s.appModes,
+        appMinutes: s.appMinutes,
         accessibilityDisclosureAccepted: s.accessibilityDisclosureAccepted,
         extraUnlocksPerDay: s.extraUnlocksPerDay,
         strictUntil: s.strictUntil,
@@ -166,6 +201,8 @@ export const useSettings = create<Settings>()(
           ...current,
           ...saved,
           trackedApps: { ...defaultTrackedApps, ...saved.trackedApps },
+          appModes: { ...defaultAppModes, ...saved.appModes },
+          appMinutes: { ...defaultAppMinutes, ...saved.appMinutes },
           quietHours: { ...initialState.quietHours, ...saved.quietHours },
         };
       },

@@ -37,6 +37,8 @@ function day(date: Date, reels: number, pauses: number, unlocks: number): TodayS
     unlocks,
     pauses,
     reelsByHour: hours(22, reels),
+    appMsByPackage: {},
+    appExtraByPackage: {},
   };
 }
 
@@ -70,6 +72,8 @@ const demo = {
   getHistory: history,
   resetToday: () => {},
   grantExtra: () => history()[localDate(new Date())],
+  grantAppExtra: () => history()[localDate(new Date())],
+  goHome: () => {},
   returnToApp: () => false,
   setDebugCapture: () => {},
   addListener: () => ({ remove: () => {} }),

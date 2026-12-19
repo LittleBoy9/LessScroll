@@ -1,0 +1,34 @@
+{
+    "logs": [
+        {
+            "outputFile": "expo.modules.appupdates.app-updates-release-6:/values-en-rAU/values-en-rAU.xml",
+            "map": [
+                {
+                    "source": "/Users/sounakdas/.gradle/caches/9.4.1/transforms/0ba42482d7a16b075f3f74dcb1358418/transformed/core-1.2.0/res/values-en-rAU/values-en-rAU.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endColumns": "100",
+                        "endOffsets": "151"
+                    }
+                }
+            ]
+        },
+        {
+            "outputFile": "expo.modules.appupdates.app-updates-mergeReleaseResources-4:/values-en-rAU/values-en-rAU.xml",
+            "map": [
+                {
+                    "source": "/Users/sounakdas/.gradle/caches/9.4.1/transforms/0ba42482d7a16b075f3f74dcb1358418/transformed/core-1.2.0/res/values-en-rAU/values-en-rAU.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endColumns": "100",
+                        "endOffsets": "151"
+                    }
+                }
+            ]
+        }
+    ]
+}

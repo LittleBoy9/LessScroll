@@ -8,17 +8,24 @@ import { appByPackage } from '@/features/apps/catalog';
 import { useTodayStats } from '@/features/detection/useToday';
 import {
   UNLOCK_AMOUNT,
+  UNLOCK_AMOUNTS,
   unlockNeedsReason,
   unlockReasons,
   unlockWaitSeconds,
+  type UnlockAmount,
 } from '@/features/pause/policy';
 import { localDate, usePauseLog } from '@/features/pause/store';
 import { effectiveUnlocks, useSettings } from '@/features/settings/store';
 import { colors, spacing } from '@/theme';
 
-/** The escalated unlock: a wait that grows each time, and (from the second one) a reason. */
+/**
+ * The escalated unlock: pick how much more, then a wait that grows each time (and
+ * with the amount), and from the second one a reason.
+ */
 export default function UnlockScreen() {
-  const { package: packageName } = useLocalSearchParams<{ package?: string }>();
+  const { package: packageName, mode } = useLocalSearchParams<{ package?: string; mode?: string }>();
+  // The whole app's minutes ran out, rather than the short-video budget.
+  const wholeApp = mode === 'app';
   const app = appByPackage(packageName);
   const stats = useTodayStats();
   const maxUnlocks = useSettings(effectiveUnlocks);
@@ -29,21 +36,25 @@ export default function UnlockScreen() {
   );
 
   const index = stats?.unlocks ?? 0;
-  const wait = unlockWaitSeconds(index);
   const needsReason = unlockNeedsReason(index);
-  const [secondsLeft, setSecondsLeft] = useState(wait);
+  const [amount, setAmount] = useState<UnlockAmount>(UNLOCK_AMOUNT);
+  const wait = unlockWaitSeconds(index, amount);
+  const [startedAt] = useState(() => Date.now());
+  const [now, setNow] = useState(startedAt);
   const [reason, setReason] = useState('');
 
   useEffect(() => {
-    const timer = setInterval(() => setSecondsLeft((s) => Math.max(0, s - 1)), 1000);
+    const timer = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(timer);
   }, []);
 
+  // Picking a bigger amount extends the same countdown rather than restarting it.
+  const secondsLeft = Math.max(0, Math.ceil(wait - (now - startedAt) / 1000));
   const trimmed = reason.trim();
   const ready = secondsLeft === 0 && (!needsReason || trimmed.length > 0);
-  const unit = countsMinutes ? 'minutes' : 'reels';
+  const unit = wholeApp || countsMinutes ? 'minutes' : 'reels';
 
-  let unlockLabel = `Unlock ${UNLOCK_AMOUNT} ${unit}`;
+  let unlockLabel = `Unlock ${amount} ${unit}`;
   if (secondsLeft > 0) unlockLabel = `Unlock in ${secondsLeft}s`;
   else if (!ready) unlockLabel = 'Add a reason to unlock';
 
@@ -53,7 +64,8 @@ export default function UnlockScreen() {
   };
 
   const unlock = () => {
-    ReelGuard?.grantExtra(UNLOCK_AMOUNT);
+    if (wholeApp && packageName) ReelGuard?.grantAppExtra(packageName, amount);
+    else ReelGuard?.grantExtra(amount);
     logUnlock({ packageName: packageName ?? '', reason: trimmed || null });
     router.replace('/');
     if (packageName) ReelGuard?.returnToApp(packageName, false);
@@ -87,13 +99,27 @@ export default function UnlockScreen() {
         </ProgressRing>
         <Text variant="caption" color="textSecondary" align="center">
           {index + 1 < maxUnlocks
-            ? `This wait gets longer each time. Next one: ${unlockWaitSeconds(index + 1)}s.`
+            ? `The wait grows with each unlock and with how much you ask for. Next one starts at ${unlockWaitSeconds(index + 1)}s.`
             : 'This is the last unlock today.'}
         </Text>
       </View>
 
+      <Text variant="overline" color="textMuted">
+        How much more
+      </Text>
+      <View style={styles.chips}>
+        {UNLOCK_AMOUNTS.map((n) => (
+          <Chip
+            key={n}
+            label={`+${n} ${unit} · ${unlockWaitSeconds(index, n)}s`}
+            selected={amount === n}
+            onPress={() => setAmount(n)}
+          />
+        ))}
+      </View>
+
       <Text variant="heading" style={styles.question}>
-        What do you want from the next {UNLOCK_AMOUNT} {unit}?
+        What do you want from the next {amount} {unit}?
       </Text>
       <View style={styles.chips}>
         {unlockReasons.map((r) => (
@@ -125,7 +151,7 @@ export default function UnlockScreen() {
           size="md"
           disabled={!ready}
           onPress={unlock}
-          accessibilityLabel={ready ? `Unlock ${UNLOCK_AMOUNT} more ${unit} in ${app?.shortName ?? 'the app'}` : unlockLabel}
+          accessibilityLabel={ready ? `Unlock ${amount} more ${unit} in ${app?.shortName ?? 'the app'}` : unlockLabel}
         />
       </View>
     </Screen>

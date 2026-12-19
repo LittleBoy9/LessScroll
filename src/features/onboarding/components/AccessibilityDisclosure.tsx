@@ -13,6 +13,8 @@ type AccessibilityDisclosureProps = {
 const notices = [
   'Only inside Instagram, YouTube, Facebook, Snapchat and Moj',
   'Whether a Reels or Shorts screen is open, and when you swipe to the next one',
+  'Whether that reel is marked as an ad, so ads are not counted',
+  'How long an app is open, only if you choose to limit the whole app',
 ];
 const nevers = [
   'Look at banking, payment or any other app',

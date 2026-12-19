@@ -8,6 +8,9 @@ import { trackedAppCatalog } from '@/features/apps/catalog';
 import { useProtectionEnabled } from '@/features/detection/useToday';
 import { AppToggleRow } from '@/features/onboarding/components/AppToggleRow';
 import {
+  APP_MINUTES_MAX,
+  APP_MINUTES_MIN,
+  APP_MINUTES_STEP,
   BUDGET_MAX,
   BUDGET_MIN,
   BUDGET_STEP,
@@ -16,6 +19,7 @@ import {
   STRICT_MODE_DAYS,
   UNLOCK_OPTIONS,
   useSettings,
+  type AppMode,
   type BudgetUnit,
 } from '@/features/settings/store';
 import { colors, radii, spacing } from '@/theme';
@@ -24,6 +28,11 @@ const unitOptions = [
   { value: 'reels', label: 'Reels' },
   { value: 'minutes', label: 'Minutes' },
 ] as const satisfies readonly { value: BudgetUnit; label: string }[];
+
+const modeOptions = [
+  { value: 'reels', label: 'Reels only' },
+  { value: 'app', label: 'Whole app' },
+] as const satisfies readonly { value: AppMode; label: string }[];
 
 const unlockOptions = UNLOCK_OPTIONS.map((n) => ({ value: String(n), label: String(n) }));
 
@@ -90,17 +99,62 @@ export default function RulesScreen() {
 
       <SectionLabel>Apps counted</SectionLabel>
       <Card radius="lg" padding={0}>
-        {trackedAppCatalog.map((app, i) => (
-          <AppToggleRow
-            key={app.id}
-            name={app.name}
-            note={app.note}
-            initials={app.initials}
-            value={s.trackedApps[app.id]}
-            onToggle={() => s.toggleApp(app.id)}
-            showDivider={i < trackedAppCatalog.length - 1}
-          />
-        ))}
+        {trackedAppCatalog.map((app, i) => {
+          const on = s.trackedApps[app.id];
+          const wholeApp = s.appModes[app.id] === 'app';
+          // Moj is all short videos already, so it has no separate whole-app mode.
+          const canLimitWholeApp = on && app.id !== 'moj';
+          const minutes = s.appMinutes[app.id];
+          const last = i === trackedAppCatalog.length - 1;
+          return (
+            <View key={app.id} style={!last && styles.appDivider}>
+              <AppToggleRow
+                name={wholeApp && on ? app.shortName : app.name}
+                note={wholeApp && on ? `Whole app · ${minutes} min a day` : app.note}
+                initials={app.initials}
+                value={on}
+                onToggle={() => s.toggleApp(app.id)}
+                showDivider={false}
+              />
+              {canLimitWholeApp ? (
+                <View style={styles.appMode}>
+                  <SegmentedControl
+                    accessibilityLabel={`How to limit ${app.shortName}`}
+                    options={modeOptions}
+                    value={s.appModes[app.id]}
+                    onChange={(mode) => s.setAppMode(app.id, mode)}
+                  />
+                  {wholeApp ? (
+                    <View style={styles.appMinutes}>
+                      <StepButton
+                        icon="minus"
+                        label={`Less ${app.shortName} time`}
+                        small
+                        disabled={minutes <= APP_MINUTES_MIN}
+                        onPress={() => s.setAppMinutes(app.id, minutes - APP_MINUTES_STEP)}
+                      />
+                      <View style={styles.flex} accessible accessibilityLabel={`${minutes} minutes of ${app.shortName} a day`}>
+                        <Text variant="bodyStrong" align="center">
+                          {minutes} min a day
+                        </Text>
+                        <Text variant="caption" color="textMuted" align="center">
+                          {`All of ${app.shortName}, chats included`}
+                        </Text>
+                      </View>
+                      <StepButton
+                        icon="plus"
+                        label={`More ${app.shortName} time`}
+                        small
+                        disabled={strict || minutes >= APP_MINUTES_MAX}
+                        onPress={() => s.setAppMinutes(app.id, minutes + APP_MINUTES_STEP)}
+                      />
+                    </View>
+                  ) : null}
+                </View>
+              ) : null}
+            </View>
+          );
+        })}
       </Card>
 
       <SectionLabel>Quiet hours</SectionLabel>
@@ -200,11 +254,13 @@ function StepButton({
   icon,
   label,
   disabled,
+  small = false,
   onPress,
 }: {
   icon: 'plus' | 'minus';
   label: string;
   disabled: boolean;
+  small?: boolean;
   onPress: () => void;
 }) {
   return (
@@ -214,7 +270,12 @@ function StepButton({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.stepButton, disabled && styles.disabled, pressed && styles.stepPressed]}>
+      style={({ pressed }) => [
+        styles.stepButton,
+        small && styles.stepButtonSmall,
+        disabled && styles.disabled,
+        pressed && styles.stepPressed,
+      ]}>
       <Icon name={icon} color={disabled ? 'textMuted' : 'text'} strokeWidth={2.2} />
     </Pressable>
   );
@@ -245,6 +306,25 @@ const styles = StyleSheet.create({
     borderColor: colors.lineStrong,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  stepButtonSmall: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+  },
+  appDivider: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.line,
+  },
+  appMode: {
+    gap: spacing.xs,
+    paddingHorizontal: 14,
+    paddingBottom: spacing.sm,
+  },
+  appMinutes: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
   },
   stepPressed: {
     backgroundColor: colors.duskRaised,

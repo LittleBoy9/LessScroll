@@ -1,0 +1,14 @@
+[
+    {
+        "merged": "expo.modules.appupdates.app-updates-release-6:/layout/custom_dialog.xml",
+        "source": "expo.modules.appupdates.app-updates-core-1.2.0-0:/layout/custom_dialog.xml"
+    },
+    {
+        "merged": "expo.modules.appupdates.app-updates-release-6:/layout/notification_template_part_time.xml",
+        "source": "expo.modules.appupdates.app-updates-core-1.2.0-0:/layout/notification_template_part_time.xml"
+    },
+    {
+        "merged": "expo.modules.appupdates.app-updates-release-6:/layout/notification_template_part_chronometer.xml",
+        "source": "expo.modules.appupdates.app-updates-core-1.2.0-0:/layout/notification_template_part_chronometer.xml"
+    }
+]

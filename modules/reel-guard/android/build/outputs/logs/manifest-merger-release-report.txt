@@ -1,0 +1,70 @@
+-- Merging decision tree log ---
+manifest
+ADDED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml:1:1-33:12
+INJECTED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml:1:1-33:12
+	package
+		INJECTED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml
+	xmlns:tools
+		ADDED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml:2:3-49
+	xmlns:android
+		ADDED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml:1:11-69
+uses-permission#android.permission.PACKAGE_USAGE_STATS
+ADDED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml:5:3-7:43
+	tools:ignore
+		ADDED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml:7:5-40
+	android:name
+		ADDED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml:6:5-58
+queries
+ADDED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml:10:3-16:13
+package#com.instagram.android
+ADDED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml:11:5-53
+	android:name
+		ADDED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml:11:14-50
+package#com.google.android.youtube
+ADDED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml:12:5-58
+	android:name
+		ADDED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml:12:14-55
+package#com.facebook.katana
+ADDED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml:13:5-51
+	android:name
+		ADDED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml:13:14-48
+package#com.snapchat.android
+ADDED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml:14:5-52
+	android:name
+		ADDED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml:14:14-49
+package#in.mohalla.video
+ADDED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml:15:5-48
+	android:name
+		ADDED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml:15:14-45
+application
+ADDED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml:18:3-32:17
+service#expo.modules.reelguard.ReelGuardAccessibilityService
+ADDED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml:20:5-31:15
+	android:label
+		ADDED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml:23:7-55
+	android:exported
+		ADDED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml:22:7-31
+	android:permission
+		ADDED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml:24:7-73
+	android:name
+		ADDED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml:21:7-74
+intent-filter#action:name:android.accessibilityservice.AccessibilityService
+ADDED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml:25:7-27:23
+action#android.accessibilityservice.AccessibilityService
+ADDED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml:26:9-84
+	android:name
+		ADDED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml:26:17-81
+meta-data#android.accessibilityservice
+ADDED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml:28:7-30:67
+	android:resource
+		ADDED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml:30:9-64
+	android:name
+		ADDED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml:29:9-52
+uses-sdk
+INJECTED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml
+INJECTED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml
+	android:targetSdkVersion
+		INJECTED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from /Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/AndroidManifest.xml

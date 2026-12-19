@@ -26,6 +26,8 @@ function emptyDay(date: string): TodayStats {
     unlocks: 0,
     pauses: 0,
     reelsByHour: Array(24).fill(0),
+    appMsByPackage: {},
+    appExtraByPackage: {},
   };
 }
 

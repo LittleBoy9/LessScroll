@@ -1,0 +1,9 @@
+expo.modules.appupdates.app-updates-pngs-0 /Users/sounakdas/PERSONAL/APP/LessScroll/modules/app-updates/android/build/generated/res/pngs/release
+expo.modules.appupdates.app-updates-updated_navigation_xml-1 /Users/sounakdas/PERSONAL/APP/LessScroll/modules/app-updates/android/build/generated/updated_navigation_xml/release
+expo.modules.appupdates.app-updates-mergeReleaseResources-2 /Users/sounakdas/PERSONAL/APP/LessScroll/modules/app-updates/android/build/intermediates/incremental/release/mergeReleaseResources/merged.dir
+expo.modules.appupdates.app-updates-mergeReleaseResources-3 /Users/sounakdas/PERSONAL/APP/LessScroll/modules/app-updates/android/build/intermediates/incremental/release/mergeReleaseResources/stripped.dir
+expo.modules.appupdates.app-updates-release-4 /Users/sounakdas/PERSONAL/APP/LessScroll/modules/app-updates/android/build/intermediates/merged_res/release/mergeReleaseResources
+expo.modules.appupdates.app-updates-release-5 /Users/sounakdas/PERSONAL/APP/LessScroll/modules/app-updates/android/build/intermediates/packaged_res/release/packageReleaseResources
+expo.modules.appupdates.app-updates-main-6 /Users/sounakdas/PERSONAL/APP/LessScroll/modules/app-updates/android/src/main/res
+expo.modules.appupdates.app-updates-release-7 /Users/sounakdas/PERSONAL/APP/LessScroll/modules/app-updates/android/src/release/res
+gradleHome-0 /Users/sounakdas/.gradle

@@ -1,0 +1,5 @@
+R_DEF: Internal format may change without notice
+local
+string reel_guard_service_description
+string reel_guard_service_label
+xml reel_guard_accessibility_config

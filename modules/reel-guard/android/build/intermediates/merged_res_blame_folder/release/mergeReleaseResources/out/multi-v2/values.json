@@ -1,0 +1,48 @@
+{
+    "logs": [
+        {
+            "outputFile": "expo.modules.reelguard.reel-guard-release-2:/values/values.xml",
+            "map": [
+                {
+                    "source": "/Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/res/values/strings.xml",
+                    "from": {
+                        "startLines": "3,2",
+                        "startColumns": "2,2",
+                        "startOffsets": "115,53",
+                        "endColumns": "435,61",
+                        "endOffsets": "548,112"
+                    },
+                    "to": {
+                        "startLines": "2,3",
+                        "startColumns": "4,4",
+                        "startOffsets": "55,493",
+                        "endColumns": "437,63",
+                        "endOffsets": "488,552"
+                    }
+                }
+            ]
+        },
+        {
+            "outputFile": "expo.modules.reelguard.reel-guard-mergeReleaseResources-0:/values/values.xml",
+            "map": [
+                {
+                    "source": "/Users/sounakdas/PERSONAL/APP/LessScroll/modules/reel-guard/android/src/main/res/values/strings.xml",
+                    "from": {
+                        "startLines": "3,2",
+                        "startColumns": "2,2",
+                        "startOffsets": "115,53",
+                        "endColumns": "435,61",
+                        "endOffsets": "548,112"
+                    },
+                    "to": {
+                        "startLines": "2,3",
+                        "startColumns": "4,4",
+                        "startOffsets": "55,493",
+                        "endColumns": "437,63",
+                        "endOffsets": "488,552"
+                    }
+                }
+            ]
+        }
+    ]
+}

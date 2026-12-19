@@ -21,7 +21,9 @@ import android.view.accessibility.AccessibilityNodeInfo
  * package filter is narrowed to them), so banking, payment and every other app
  * are never observed. When a short-video screen is open it counts reels (one per
  * vertical swipe), tracks time, shows the counter pill, and opens LessScroll's
- * pause card once the day's allowance is used up. It reads view IDs only, never text.
+ * pause card once the day's allowance is used up. It reads view IDs and a few fixed
+ * accessibility labels the apps set themselves ("Reel", "Sponsored", "Ad"); never
+ * captions, comments or messages.
  *
  * Because other apps are filtered out, leaving the feed is detected by a light
  * once-a-second check of which app is in front (Usage access) and whether the
@@ -43,6 +45,7 @@ class ReelGuardAccessibilityService : AccessibilityService() {
   private var lastLeftPackage: String? = null
   private var lastLeftAt = 0L
   private var lastScrollSource: String? = null
+  private var lastPagerIndex = -1
   private var budgetNotifiedDate: String? = null
   private var exitAttempts = 0
   private var lastBackAt = 0L
@@ -57,7 +60,7 @@ class ReelGuardAccessibilityService : AccessibilityService() {
       if (activePackage == null) return
       flushTime()
       updateOverlay()
-      handler.postDelayed(this, TICK_MS)
+      handler.postDelayed(this, tickMs())
     }
   }
 
@@ -65,12 +68,19 @@ class ReelGuardAccessibilityService : AccessibilityService() {
   private val presence = object : Runnable {
     override fun run() {
       val pkg = activePackage ?: return
-      if (!isStillInFront(pkg)) {
+      if (ReelGuardStore.appInForeground || !isStillInFront(pkg)) {
         leaveShortVideo()
         return
       }
       handler.postDelayed(this, PRESENCE_MS)
     }
+  }
+
+  /** Counts the reel a swipe landed on, once it has settled and unless it's an ad. */
+  private val settleReel = Runnable {
+    val pkg = activePackage ?: return@Runnable
+    if (isAdShowing(pkg)) return@Runnable
+    countReel(pkg, SystemClock.elapsedRealtime())
   }
 
   /** Confirms a "not a short-video screen" reading before hiding the counter. */
@@ -85,6 +95,9 @@ class ReelGuardAccessibilityService : AccessibilityService() {
     overlay = CounterOverlay(this)
     ReelGuardStore.serviceConnected = true
     ReelGuardStore.onConfigChanged = { handler.post { applyPackageFilter() } }
+    // LessScroll itself came to the front (pause card, or opened from recents): the
+    // counter has no place there, even if usage events haven't caught up yet.
+    ReelGuardStore.onAppForeground = { handler.post { leaveShortVideo() } }
     applyPackageFilter()
   }
 
@@ -105,6 +118,8 @@ class ReelGuardAccessibilityService : AccessibilityService() {
     if (pkg == packageName) return
     val config = ReelGuardStore.config(this)
     if (pkg !in config.packages) return
+    // A feed app still redrawing behind LessScroll's own screen isn't being watched.
+    if (ReelGuardStore.appInForeground) return
 
     val now = SystemClock.elapsedRealtime()
     val rules = config.rules[pkg].orEmpty()
@@ -114,7 +129,7 @@ class ReelGuardAccessibilityService : AccessibilityService() {
       val sourceId = event.source?.viewIdResourceName
       if (ReelGuardStore.debugCapture) lastScrollSource = sourceId?.substringAfter(":id/")
       if (activePackage == pkg) {
-        if (isReelScroll(sourceId, rules)) countReel(pkg, now)
+        if (!config.isWholeApp(pkg) && isReelScroll(event, sourceId, rules)) scheduleReel(now)
       } else {
         checkScreen(pkg, rules, now)
       }
@@ -137,6 +152,7 @@ class ReelGuardAccessibilityService : AccessibilityService() {
     overlay?.hide()
     handler.removeCallbacksAndMessages(null)
     ReelGuardStore.onConfigChanged = null
+    ReelGuardStore.onAppForeground = null
     ReelGuardStore.serviceConnected = false
     super.onDestroy()
   }
@@ -163,19 +179,67 @@ class ReelGuardAccessibilityService : AccessibilityService() {
   }
 
   private fun isShortVideoScreen(pkg: String, rules: List<String>): Boolean {
-    if (rules.isEmpty()) return false
-    if (WHOLE_APP in rules) return true
-    val root = rootInActiveWindow ?: return false
+    val wholeApp = ReelGuardStore.config(this).isWholeApp(pkg) || WHOLE_APP in rules
+    if (!wholeApp && rules.isEmpty()) return false
+    val root = rootInActiveWindow ?: return wholeApp
     if (root.packageName?.toString() != pkg) return false
-    return rules.any { id ->
-      root.findAccessibilityNodeInfosByViewId("$pkg:id/$id").any { it.isVisibleToUser }
+    if (wholeApp) return true
+    return rules.any { rule ->
+      val label = rule.removePrefix(LABEL_PREFIX)
+      if (label != rule) {
+        // Apps that hide their view IDs (Facebook) are recognised by a fixed label instead.
+        // "Reel", or "Reel. Swipe up to see more." on the first one.
+        root.findAccessibilityNodeInfosByText(label).any {
+          val desc = it.contentDescription?.toString()
+          it.isVisibleToUser && (desc == label || desc?.startsWith("$label.") == true)
+        }
+      } else {
+        root.findAccessibilityNodeInfosByViewId("$pkg:id/$rule").any { it.isVisibleToUser }
+      }
     }
   }
 
-  private fun isReelScroll(sourceId: String?, rules: List<String>): Boolean {
+  private fun isReelScroll(event: AccessibilityEvent, sourceId: String?, rules: List<String>): Boolean {
     if (WHOLE_APP in rules) return true
-    val id = sourceId ?: return false
-    return rules.any { id.endsWith(":id/$it") }
+    if (sourceId != null && rules.any { sourceId.endsWith(":id/$it") }) return true
+    if (rules.none { it.startsWith(LABEL_PREFIX) }) return false
+    // No usable view ID: count when a full-height list moves to a different item.
+    val source = event.source ?: return false
+    val bounds = android.graphics.Rect().also { source.getBoundsInScreen(it) }
+    if (bounds.height() < resources.displayMetrics.heightPixels / 2) return false
+    val index = event.fromIndex
+    if (index < 0 || index == lastPagerIndex) return false
+    lastPagerIndex = index
+    return true
+  }
+
+  /** Reels marked as ads by the app itself ("Sponsored", "Ad") aren't counted. */
+  private fun isAdShowing(pkg: String): Boolean {
+    val root = rootInActiveWindow ?: return false
+    if (root.packageName?.toString() != pkg) return false
+    val screenHeight = resources.displayMetrics.heightPixels
+    val sponsored = root.findAccessibilityNodeInfosByText("Sponsored").any { node ->
+      if (!node.isVisibleToUser) return@any false
+      val label = node.contentDescription?.toString() ?: node.text?.toString() ?: return@any false
+      if (label != "Sponsored" && !label.startsWith("Sponsored ")) return@any false
+      // A label on the video itself, or the small "Sponsored" line under the author.
+      val bounds = android.graphics.Rect().also { node.getBoundsInScreen(it) }
+      bounds.height() > screenHeight / 2 || label == "Sponsored"
+    }
+    if (sponsored) return true
+    // "Ad" on Instagram, "Ad ⋅ Part 1 / 2" on Facebook.
+    return root.findAccessibilityNodeInfosByText("Ad").any { node ->
+      if (!node.isVisibleToUser) return@any false
+      listOfNotNull(node.contentDescription?.toString(), node.text?.toString()).any { AD_LABEL.matches(it) }
+    }
+  }
+
+  private fun scheduleReel(now: Long) {
+    // One swipe fires several scroll events; treat them as one reel.
+    if (now - lastReelAt < REEL_DEBOUNCE_MS) return
+    lastReelAt = now
+    handler.removeCallbacks(settleReel)
+    handler.postDelayed(settleReel, SETTLE_MS)
   }
 
   // Is the feed's app still in front?
@@ -257,6 +321,7 @@ class ReelGuardAccessibilityService : AccessibilityService() {
     if (activePackage != null) leaveShortVideo()
     activePackage = pkg
     activeSince = now
+    lastPagerIndex = -1
     // The feed's app is in front right now; start foreground tracking from here.
     foregroundPackage = pkg
     usageQueriedTo = System.currentTimeMillis()
@@ -264,17 +329,20 @@ class ReelGuardAccessibilityService : AccessibilityService() {
     ReelGuardStore.emit("onShortVideoChange", mapOf("package" to pkg, "active" to true))
 
     // Coming back from the keyboard or a quick app switch continues the same reel.
+    // Apps limited as a whole count time, not reels.
     val resumed = pkg == lastLeftPackage && now - lastLeftAt < RESUME_GRACE_MS
-    if (resumed) {
+    if (resumed || ReelGuardStore.config(this).isWholeApp(pkg)) {
       val stats = ReelGuardStore.stats(this)
       updateOverlay(stats)
       enforceLimit(pkg, stats, now)
     } else {
-      countReel(pkg, now)
+      lastReelAt = now
+      handler.removeCallbacks(settleReel)
+      handler.postDelayed(settleReel, SETTLE_MS)
     }
 
     handler.removeCallbacks(tick)
-    handler.postDelayed(tick, TICK_MS)
+    handler.postDelayed(tick, tickMs())
     handler.removeCallbacks(presence)
     handler.postDelayed(presence, PRESENCE_MS)
   }
@@ -288,14 +356,18 @@ class ReelGuardAccessibilityService : AccessibilityService() {
     handler.removeCallbacks(tick)
     handler.removeCallbacks(presence)
     handler.removeCallbacks(confirmLeave)
+    handler.removeCallbacks(settleReel)
     overlay?.hide()
     ReelGuardStore.emit("onShortVideoChange", mapOf("package" to pkg, "active" to false))
   }
 
   private fun countReel(pkg: String, now: Long) {
-    // One swipe fires several scroll events; treat them as one reel.
-    if (now - lastReelAt < REEL_DEBOUNCE_MS) return
-    lastReelAt = now
+    // In quiet hours the feed is paused, so the reel that was stopped isn't counted.
+    val config = ReelGuardStore.config(this)
+    if (config.pauseEnabled && config.isQuietNow()) {
+      enforceLimit(pkg, ReelGuardStore.stats(this), now)
+      return
+    }
     val stats = ReelGuardStore.addReel(this, pkg)
     ReelGuardStore.emit(
       "onReel",
@@ -310,8 +382,15 @@ class ReelGuardAccessibilityService : AccessibilityService() {
     val elapsed = now - activeSince
     if (elapsed <= 0) return
     activeSince = now
+    val config = ReelGuardStore.config(this)
+    if (config.isWholeApp(pkg)) {
+      val stats = ReelGuardStore.addAppTime(this, pkg, elapsed)
+      updateOverlay(stats)
+      enforceLimit(pkg, stats, now)
+      return
+    }
     val stats = ReelGuardStore.addTime(this, pkg, elapsed)
-    if (ReelGuardStore.config(this).countsMinutes) afterUsageChange(pkg, stats, now)
+    if (config.countsMinutes) afterUsageChange(pkg, stats, now)
   }
 
   private fun afterUsageChange(pkg: String, stats: DayStats, now: Long) {
@@ -331,14 +410,21 @@ class ReelGuardAccessibilityService : AccessibilityService() {
     val config = ReelGuardStore.config(this)
     if (!config.pauseEnabled || activePackage != pkg) return
     val quiet = config.isQuietNow()
-    if (!quiet && !stats.overLimit(config)) return
+    val wholeApp = config.isWholeApp(pkg)
+    val over = if (wholeApp) stats.appOverLimit(config, pkg) else stats.overLimit(config)
+    if (!quiet && !over) return
     if (now - lastPauseAt < PAUSE_DEBOUNCE_MS) return
     val url = config.pauseUrl ?: return
     lastPauseAt = now
     ReelGuardStore.addPause(this)
+    val reason = when {
+      quiet -> "quiet"
+      wholeApp -> "app"
+      else -> "limit"
+    }
     val uri = Uri.parse(url).buildUpon()
       .appendQueryParameter("package", pkg)
-      .appendQueryParameter("reason", if (quiet) "quiet" else "limit")
+      .appendQueryParameter("reason", reason)
       .build()
     val intent = Intent(Intent.ACTION_VIEW, uri).apply {
       setPackage(packageName)
@@ -360,14 +446,30 @@ class ReelGuardAccessibilityService : AccessibilityService() {
       overlay?.hide()
       return
     }
-    val used = stats.used(config)
-    val allowance = stats.allowance(config).coerceAtLeast(1)
-    val base = if (config.countsMinutes) "$used of $allowance min" else "Reel $used of $allowance"
+    val pkg = activePackage ?: return
+    if (config.pauseEnabled && config.isQuietNow()) {
+      overlay?.show("Quiet hours", 1f, true)
+      return
+    }
+    val wholeApp = config.isWholeApp(pkg)
+    val used = if (wholeApp) stats.appUsedMinutes(pkg) else stats.used(config)
+    val allowance = (if (wholeApp) stats.appAllowance(config, pkg) else stats.allowance(config)).coerceAtLeast(1)
+    val base = when {
+      wholeApp -> "$used of $allowance min today"
+      config.countsMinutes -> "$used of $allowance min"
+      else -> "Reel $used of $allowance"
+    }
     val left = allowance - used
     // Heads-up in the last fifth of the allowance, so the stop doesn't come as a surprise.
     val nearEnd = config.headsUp && left in 1..maxOf(1, allowance / 5)
     val text = if (nearEnd) "$base · $left left" else base
     overlay?.show(text, used.toFloat() / allowance, used >= allowance || nearEnd)
+  }
+
+  /** Apps limited as a whole check often so the stop lands close to the minute. */
+  private fun tickMs(): Long {
+    val pkg = activePackage ?: return TICK_MS
+    return if (ReelGuardStore.config(this).isWholeApp(pkg)) APP_TICK_MS else TICK_MS
   }
 
   // Development: report the view IDs on screen so detection rules can be tuned on a real phone.
@@ -399,6 +501,12 @@ class ReelGuardAccessibilityService : AccessibilityService() {
 
   private companion object {
     const val WHOLE_APP = "*"
+    /** A rule that matches an exact accessibility label instead of a view ID, e.g. "label:Reel". */
+    const val LABEL_PREFIX = "label:"
+    /** Wait after a swipe before counting, so the reel it landed on can be checked for an ad. */
+    const val SETTLE_MS = 600L
+    /** "Ad" alone, or followed by a separator dot: "Ad · …", "Ad ⋅ …", "Ad • …". */
+    val AD_LABEL = Regex("^Ad(\\s*[·⋅•|].*)?$")
     const val NO_PACKAGE = "lessscroll.none"
     const val REEL_DEBOUNCE_MS = 700L
     const val CHECK_THROTTLE_MS = 300L
@@ -412,6 +520,7 @@ class ReelGuardAccessibilityService : AccessibilityService() {
     const val EXIT_RECHECK_MS = 450L
     const val MAX_EXIT_BACKS = 3
     const val TICK_MS = 15_000L
+    const val APP_TICK_MS = 5_000L
     const val MAX_DEBUG_NODES = 600
   }
 }

@@ -26,7 +26,8 @@ export default function TodayScreen() {
   const protectedNow = useProtectionEnabled();
 
   const countsMinutes = settings.budgetUnit === 'minutes';
-  const budget = countsMinutes ? settings.minuteBudget : settings.reelBudget;
+  // Unlocked extras count as part of today's allowance.
+  const budget = (countsMinutes ? settings.minuteBudget : settings.reelBudget) + (stats?.extra ?? 0);
   const used = stats ? (countsMinutes ? Math.floor(stats.shortVideoMs / 60000) : stats.reels) : 0;
   const left = Math.max(0, budget - used);
   const unit = countsMinutes ? 'min' : 'reels';
@@ -84,6 +85,22 @@ export default function TodayScreen() {
 
         <View style={styles.apps}>
           {apps.map((app) => {
+            if (settings.appModes[app.id] === 'app') {
+              const pkg = app.androidPackage;
+              const minutes = Math.floor((stats?.appMsByPackage?.[pkg] ?? 0) / 60000);
+              const limit = settings.appMinutes[app.id] + (stats?.appExtraByPackage?.[pkg] ?? 0);
+              return (
+                <View key={app.id} style={styles.appRow}>
+                  <View style={styles.appTop}>
+                    <Text variant="caption" color="textSecondary">
+                      {`${app.shortName} · whole app`}
+                    </Text>
+                    <Text variant="label">{`${minutes} of ${limit} min`}</Text>
+                  </View>
+                  <ProgressBar progress={limit ? minutes / limit : 0} />
+                </View>
+              );
+            }
             const count = countsMinutes
               ? Math.floor((stats?.msByPackage[app.androidPackage] ?? 0) / 60000)
               : (stats?.reelsByPackage[app.androidPackage] ?? 0);

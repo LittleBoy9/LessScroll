@@ -1,0 +1,10 @@
+[
+    {
+        "merged": "expo.modules.reelguard.reel-guard-release-2:/xml/reel_guard_accessibility_config.xml",
+        "source": "expo.modules.reelguard.reel-guard-main-3:/xml/reel_guard_accessibility_config.xml"
+    },
+    {
+        "merged": "/Users/sounakdas/.gradle/daemon/9.4.1/expo.modules.reelguard.reel-guard-release-2:/xml/reel_guard_accessibility_config.xml",
+        "source": "/Users/sounakdas/.gradle/daemon/9.4.1/expo.modules.reelguard.reel-guard-main-3:/xml/reel_guard_accessibility_config.xml"
+    }
+]
