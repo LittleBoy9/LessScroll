@@ -62,7 +62,7 @@ export function getPermissionCatalog(): PermissionInfo[] {
     {
       id: 'battery',
       name: 'No battery restrictions',
-      why: 'Stops battery saver from switching LessScroll off',
+      why: 'Stops battery saver from switching LessScroll off. In App info: Battery, then Unrestricted',
       required: false,
       icon: 'battery',
       tag: 'Recommended',

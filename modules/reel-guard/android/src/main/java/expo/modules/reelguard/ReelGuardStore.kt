@@ -2,6 +2,7 @@ package expo.modules.reelguard
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.provider.Settings
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -112,6 +113,9 @@ data class DayStats(
  */
 object ReelGuardStore {
   private const val PREFS = "expo.modules.reelguard"
+  private const val KEY_LAST_LEFT_PKG = "lastLeftPackage"
+  private const val KEY_LAST_LEFT_AT = "lastLeftAt"
+  private const val KEY_LAST_LEFT_BOOT = "lastLeftBoot"
   private const val KEY_CONFIG = "config.json"
   private const val KEY_STATS = "stats.today"
   private const val KEY_HISTORY = "stats.history"
@@ -162,6 +166,30 @@ object ReelGuardStore {
   }
 
   // Exit request
+
+  /**
+   * The feed that was last left and when (elapsed-realtime ms). Kept on disk so a
+   * restarted service (the system freed memory, or the app was updated) still knows
+   * that coming back to it continues the same reel.
+   */
+  fun saveLastLeft(context: Context, pkg: String, at: Long) {
+    prefs(context).edit()
+      .putString(KEY_LAST_LEFT_PKG, pkg)
+      .putLong(KEY_LAST_LEFT_AT, at)
+      .putInt(KEY_LAST_LEFT_BOOT, bootCount(context))
+      .apply()
+  }
+
+  /** The saved feed and time, or null when it was saved before the last reboot. */
+  fun lastLeft(context: Context): Pair<String, Long>? {
+    val p = prefs(context)
+    val pkg = p.getString(KEY_LAST_LEFT_PKG, null) ?: return null
+    if (p.getInt(KEY_LAST_LEFT_BOOT, -1) != bootCount(context)) return null
+    return pkg to p.getLong(KEY_LAST_LEFT_AT, 0L)
+  }
+
+  private fun bootCount(context: Context): Int =
+    Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1)
 
   fun requestExit(pkg: String, now: Long) {
     pendingExitPackage = pkg

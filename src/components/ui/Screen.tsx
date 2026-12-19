@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { colors, spacing } from '@/theme';
@@ -20,9 +20,16 @@ export function Screen({ children, scroll = false, tone = 'night', edges = ['top
   return (
     <SafeAreaView edges={edges} style={[styles.root, { backgroundColor }]}>
       {scroll ? (
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          {children}
-        </ScrollView>
+        // The window doesn't resize for the keyboard (edge-to-edge), so shrink the scroll
+        // area ourselves; otherwise fields near the bottom end up under the keyboard.
+        <KeyboardAvoidingView behavior="padding" style={styles.fill}>
+          <ScrollView
+            contentContainerStyle={styles.content}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}>
+            {children}
+          </ScrollView>
+        </KeyboardAvoidingView>
       ) : (
         <View style={[styles.content, styles.fill]}>{children}</View>
       )}

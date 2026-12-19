@@ -92,6 +92,11 @@ class ReelGuardAccessibilityService : AccessibilityService() {
 
   override fun onServiceConnected() {
     super.onServiceConnected()
+    ProtectionAlert.clear(this)
+    ReelGuardStore.lastLeft(this)?.let { (pkg, at) ->
+      lastLeftPackage = pkg
+      lastLeftAt = at
+    }
     overlay = CounterOverlay(this)
     ReelGuardStore.serviceConnected = true
     ReelGuardStore.onConfigChanged = { handler.post { applyPackageFilter() } }
@@ -147,6 +152,12 @@ class ReelGuardAccessibilityService : AccessibilityService() {
 
   override fun onInterrupt() = Unit
 
+  /** Called when Accessibility is switched off for LessScroll: say so instead of failing silently. */
+  override fun onUnbind(intent: Intent?): Boolean {
+    ProtectionAlert.show(this)
+    return super.onUnbind(intent)
+  }
+
   override fun onDestroy() {
     leaveShortVideo()
     overlay?.hide()
@@ -188,10 +199,17 @@ class ReelGuardAccessibilityService : AccessibilityService() {
       val label = rule.removePrefix(LABEL_PREFIX)
       if (label != rule) {
         // Apps that hide their view IDs (Facebook) are recognised by a fixed label instead.
-        // "Reel", or "Reel. Swipe up to see more." on the first one.
+        // "Reel", or "Reel. Swipe up to see more." on the first one. It must fill most of
+        // the screen: the same label sits on reels shown inline in the home feed, which
+        // Facebook crops to at most two-thirds of the screen (the viewer fills ~85%).
+        val minHeight = resources.displayMetrics.heightPixels * 3 / 4
         root.findAccessibilityNodeInfosByText(label).any {
           val desc = it.contentDescription?.toString()
-          it.isVisibleToUser && (desc == label || desc?.startsWith("$label.") == true)
+          if (!it.isVisibleToUser || !(desc == label || desc?.startsWith("$label.") == true)) {
+            return@any false
+          }
+          val bounds = android.graphics.Rect().also { r -> it.getBoundsInScreen(r) }
+          bounds.height() >= minHeight
         }
       } else {
         root.findAccessibilityNodeInfosByViewId("$pkg:id/$rule").any { it.isVisibleToUser }
@@ -201,6 +219,11 @@ class ReelGuardAccessibilityService : AccessibilityService() {
 
   private fun isReelScroll(event: AccessibilityEvent, sourceId: String?, rules: List<String>): Boolean {
     if (WHOLE_APP in rules) return true
+    // Lists report a "scroll" of zero pixels after a layout pass (YouTube does this twice
+    // when a Short is opened from the home shelf). Nothing moved, so it isn't a swipe.
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && event.scrollDeltaX == 0 && event.scrollDeltaY == 0) {
+      return false
+    }
     if (sourceId != null && rules.any { sourceId.endsWith(":id/$it") }) return true
     if (rules.none { it.startsWith(LABEL_PREFIX) }) return false
     // No usable view ID: count when a full-height list moves to a different item.
@@ -217,21 +240,43 @@ class ReelGuardAccessibilityService : AccessibilityService() {
   private fun isAdShowing(pkg: String): Boolean {
     val root = rootInActiveWindow ?: return false
     if (root.packageName?.toString() != pkg) return false
-    val screenHeight = resources.displayMetrics.heightPixels
+    // Instagram describes an ad's video as "Sponsored Reel by …" (any height: landscape
+    // ads are short). Only descriptions are trusted for the prefix, never caption text.
     val sponsored = root.findAccessibilityNodeInfosByText("Sponsored").any { node ->
       if (!node.isVisibleToUser) return@any false
-      val label = node.contentDescription?.toString() ?: node.text?.toString() ?: return@any false
-      if (label != "Sponsored" && !label.startsWith("Sponsored ")) return@any false
-      // A label on the video itself, or the small "Sponsored" line under the author.
-      val bounds = android.graphics.Rect().also { node.getBoundsInScreen(it) }
-      bounds.height() > screenHeight / 2 || label == "Sponsored"
+      val desc = node.contentDescription?.toString()
+      val text = node.text?.toString()
+      desc == "Sponsored" || text == "Sponsored" || desc?.startsWith("Sponsored ") == true
     }
     if (sponsored) return true
-    // "Ad" on Instagram, "Ad ⋅ Part 1 / 2" on Facebook.
-    return root.findAccessibilityNodeInfosByText("Ad").any { node ->
+    // "Ad" on Instagram, "Ad ⋅ Part 1 / 2" on Facebook. Instagram's image ads carry no
+    // "Sponsored" node; only their container's description names its ad component
+    // (e.g. "ClipsSingleImageAdsComponent").
+    val labelledAd = root.findAccessibilityNodeInfosByText("Ad").any { node ->
       if (!node.isVisibleToUser) return@any false
-      listOfNotNull(node.contentDescription?.toString(), node.text?.toString()).any { AD_LABEL.matches(it) }
+      listOfNotNull(node.contentDescription?.toString(), node.text?.toString()).any {
+        AD_LABEL.matches(it) || AD_COMPONENT.containsMatchIn(it)
+      }
     }
+    if (labelledAd) return true
+    // YouTube draws Shorts with virtual views that the text search above can't see, so
+    // walk the tree for a label that is exactly "Sponsored" / "Ad" (or "Sponsored · …").
+    return treeHasAdLabel(root)
+  }
+
+  private fun treeHasAdLabel(root: AccessibilityNodeInfo): Boolean {
+    val queue = ArrayDeque<AccessibilityNodeInfo>().apply { add(root) }
+    var seen = 0
+    while (queue.isNotEmpty() && seen < MAX_AD_SCAN_NODES) {
+      val node = queue.removeFirst()
+      seen++
+      if (node.isVisibleToUser) {
+        val labels = listOfNotNull(node.contentDescription?.toString(), node.text?.toString())
+        if (labels.any { SPONSORED_LABEL.matches(it) || AD_LABEL.matches(it) }) return true
+      }
+      for (i in 0 until node.childCount) node.getChild(i)?.let(queue::add)
+    }
+    return false
   }
 
   private fun scheduleReel(now: Long) {
@@ -328,7 +373,7 @@ class ReelGuardAccessibilityService : AccessibilityService() {
     lastEventFromActiveAt = now
     ReelGuardStore.emit("onShortVideoChange", mapOf("package" to pkg, "active" to true))
 
-    // Coming back from the keyboard or a quick app switch continues the same reel.
+    // Coming back after a quick switch (or the pause card) continues the same reel.
     // Apps limited as a whole count time, not reels.
     val resumed = pkg == lastLeftPackage && now - lastLeftAt < RESUME_GRACE_MS
     if (resumed || ReelGuardStore.config(this).isWholeApp(pkg)) {
@@ -353,6 +398,7 @@ class ReelGuardAccessibilityService : AccessibilityService() {
     activePackage = null
     lastLeftPackage = pkg
     lastLeftAt = SystemClock.elapsedRealtime()
+    ReelGuardStore.saveLastLeft(this, pkg, lastLeftAt)
     handler.removeCallbacks(tick)
     handler.removeCallbacks(presence)
     handler.removeCallbacks(confirmLeave)
@@ -507,11 +553,21 @@ class ReelGuardAccessibilityService : AccessibilityService() {
     const val SETTLE_MS = 600L
     /** "Ad" alone, or followed by a separator dot: "Ad · …", "Ad ⋅ …", "Ad • …". */
     val AD_LABEL = Regex("^Ad(\\s*[·⋅•|].*)?$")
+    /** Instagram's internal name for an ad reel's container, e.g. "ClipsSingleImageAdsComponent". */
+    val AD_COMPONENT = Regex("Ads?Component\\b")
+    /** "Sponsored" alone, or followed by a separator: "Sponsored · Google Pixel". */
+    val SPONSORED_LABEL = Regex("^Sponsored(\\s*[·⋅•|].*)?$")
+    /** Upper bound for the ad-label tree walk, so a huge screen can't stall the service. */
+    const val MAX_AD_SCAN_NODES = 1500
     const val NO_PACKAGE = "lessscroll.none"
     const val REEL_DEBOUNCE_MS = 700L
     const val CHECK_THROTTLE_MS = 300L
     const val DEBUG_THROTTLE_MS = 1_000L
-    const val RESUME_GRACE_MS = 5_000L
+    /**
+     * Returning to the same app's feed within this window continues the reel that was
+     * left (a quick reply, the pause card and its unlock wait), so it isn't counted again.
+     */
+    const val RESUME_GRACE_MS = 3 * 60_000L
     const val LEAVE_CONFIRM_MS = 700L
     const val PRESENCE_MS = 1_000L
     const val USAGE_LOOKBACK_MS = 60_000L

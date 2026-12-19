@@ -49,8 +49,9 @@ export async function requestPermission(id: PermissionId): Promise<void> {
     case 'usage':
       return openSettings(ActivityAction.USAGE_ACCESS_SETTINGS);
     case 'battery':
-      // The list screen needs no special permission; the direct request dialog is restricted on Google Play.
-      return openSettings(ActivityAction.IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+      // App info has Battery -> Unrestricted two taps away. The all-apps list made people
+      // scroll to find LessScroll, and the direct request dialog is restricted on Google Play.
+      return openAppDetails();
     case 'autostart':
       // There is no standard Android screen for autostart; it lives under App info on these brands.
       return openAppDetails();

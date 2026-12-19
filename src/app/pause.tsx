@@ -1,5 +1,6 @@
 import { ReelGuard } from '@modules/reel-guard';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button, Card, Icon, Screen, Text, type IconName } from '@/components/ui';
@@ -55,6 +56,24 @@ export default function PauseScreen() {
   const appName = app?.shortName ?? 'This app';
   const appMinutes = packageName ? Math.floor((stats?.appMsByPackage?.[packageName] ?? 0) / 60000) : 0;
   const quietUntil = quiet ? quietEnds(settings.quietHours) : null;
+
+  // Android can reopen this screen long after the fact (from Recents, or when the task
+  // is restored after an update). Only stay while the pause still applies.
+  const stillPaused = (() => {
+    if (!stats) return true;
+    if (quiet) return quietUntil !== null;
+    if (wholeApp) {
+      if (!app || !packageName) return true;
+      if (settings.appModes[app.id] !== 'app') return false;
+      const allowed = settings.appMinutes[app.id] + (stats.appExtraByPackage?.[packageName] ?? 0);
+      return appMinutes >= allowed;
+    }
+    const budget = (countsMinutes ? settings.minuteBudget : settings.reelBudget) + (stats.extra ?? 0);
+    return used >= budget;
+  })();
+  useEffect(() => {
+    if (!stillPaused) router.replace('/');
+  }, [stillPaused]);
 
   const leave = () => {
     router.replace('/');
